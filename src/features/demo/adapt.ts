@@ -145,6 +145,7 @@ function readScore(context: DemoContext): ReadinessScoreOutput | null {
               ...pillar,
               rationale: pillar.rationale ?? '',
               metrics: Array.isArray(pillar.metrics) ? pillar.metrics : [],
+              inputCoverage: normaliseCoverage(pillar.inputCoverage),
             })),
     };
   }
@@ -180,7 +181,13 @@ function readPillars(
     const projected = context.projection(PILLAR_PROJECTION[pillarKey]);
 
     if (projected && 'pillarKey' in projected) {
-      return [projected as PillarProjectionOutput];
+      const pillar = projected as PillarProjectionOutput;
+      return [
+        {
+          ...pillar,
+          inputCoverage: normaliseCoverage(pillar.inputCoverage),
+        },
+      ];
     }
 
     const row = rowByKey.get(pillarKey);
@@ -192,12 +199,18 @@ function readPillars(
         publishedWeight: row.weight,
         points: row.points,
         available: row.points !== null,
-        inputCoverage: row.coverage,
+        inputCoverage: normaliseCoverage(row.coverage),
         rationale: row.rationale,
         metrics: [],
       } satisfies PillarProjectionOutput,
     ];
   });
+}
+
+/** Seeded/demo score rows store coverage as a percentage; projections use 0–1. */
+function normaliseCoverage(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return value > 1 ? value / 100 : value;
 }
 
 // ---------------------------------------------------------------------------
@@ -530,13 +543,24 @@ function readHeadline(
   const figures: HeadlineFigure[] = [];
 
   const revenue = context.fact('business.revenue.ttm');
+  const latestAnnualPeriod = [...(context.payload.financialPeriods ?? [])]
+    .filter((period) => period.period_type === 'year')
+    .sort((left, right) =>
+      String(right.period_end ?? '').localeCompare(
+        String(left.period_end ?? ''),
+      ),
+    )[0];
+  const revenueValue =
+    revenue && typeof revenue.value === 'number'
+      ? revenue.value
+      : typeof latestAnnualPeriod?.revenue === 'number'
+        ? latestAnnualPeriod.revenue
+        : null;
+
   figures.push({
     key: 'revenue',
     label: 'Revenue, trailing twelve months',
-    display:
-      revenue && typeof revenue.value === 'number'
-        ? formatMoney(revenue.value)
-        : null,
+    display: revenueValue === null ? null : formatMoney(revenueValue),
     sub: 'July 2025 to June 2026',
     grade: factGrade(revenue),
   });
