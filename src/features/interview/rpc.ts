@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { createClient } from '@/lib/supabase/server';
+import type { Database, Json } from '@/contracts/database';
 import type {
   CommitFact,
   ErCommitTurnArgs,
@@ -40,78 +41,6 @@ export type CommitTurnArgsV2 = Omit<ErCommitTurnArgs, 'p_facts'> & {
 };
 
 export type Db = Awaited<ReturnType<typeof createClient>>;
-
-/**
- * `src/contracts/database.ts` is generated and frozen, and it was generated
- * before `supabase/migrations/0002_er_hardening.sql` was applied. Four RPCs
- * introduced by 0002 — `er_append_assistant_question`, `er_resolve_conflict`,
- * `er_record_ai_call` and `er_append_event` — are therefore absent from the
- * generated `Functions` map and cannot be called through the typed client.
- *
- * why: this is the narrowest possible escape hatch. It is used only for those
- * four functions, every call site declares its own result type, and the
- * request-scoped client and its RLS are untouched. Delete this once
- * `database.ts` is regenerated (noted in INTEGRATION_NOTES.md).
- */
-type UntypedRpc = (
-  fn: string,
-  args: Record<string, unknown>,
-) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
-
-async function callUntypedRpc<T>(
-  db: Db,
-  fn: string,
-  args: Record<string, unknown>,
-): Promise<T> {
-  const rpc = db.rpc as unknown as UntypedRpc;
-  const { data, error } = await rpc(fn, args);
-
-  if (error) {
-    throw new RpcError(fn, error.message);
-  }
-
-  return data as T;
-}
-
-/**
- * Columns added by migrations 0003 and 0005 — `er_fact_definition.buyer_reason`
- * and `.subject_entity_kind`, `er_coverage_requirement.label`,
- * `.required_fact_keys` and `.applicability_rule`, `er_fact.period_key`,
- * `.is_unknown` and `.unknown_reason` — are absent from the frozen generated
- * `Database` type, so selecting them resolves to `SelectQueryError`.
- *
- * why: this is a read-only, RLS-respecting escape hatch for exactly those
- * columns. Every call site declares the row shape it expects. Delete it once
- * `src/contracts/database.ts` is regenerated against 0005.
- */
-export interface LooseFilter
-  extends PromiseLike<{
-    data: unknown[] | null;
-    error: { message: string } | null;
-  }> {
-  eq(column: string, value: unknown): LooseFilter;
-  in(column: string, values: readonly unknown[]): LooseFilter;
-  gte(column: string, value: unknown): LooseFilter;
-  order(column: string, options?: { ascending?: boolean }): LooseFilter;
-  limit(count: number): LooseFilter;
-}
-
-export function looseFrom(
-  db: Db,
-  table: string,
-): { select(columns: string): LooseFilter } {
-  return db.from(table as never) as unknown as {
-    select(columns: string): LooseFilter;
-  };
-}
-
-export async function looseRows<T>(query: LooseFilter): Promise<T[]> {
-  const { data, error } = await query;
-
-  if (error) throw new Error(error.message);
-
-  return (data ?? []) as T[];
-}
 
 export class RpcError extends Error {
   constructor(
@@ -193,18 +122,18 @@ export async function appendAssistantQuestion(
     metadata?: Record<string, unknown>;
   },
 ): Promise<AppendQuestionResult> {
-  return callUntypedRpc<AppendQuestionResult>(
-    db,
-    'er_append_assistant_question',
-    {
-      p_org_id: input.orgId,
-      p_session_id: input.sessionId,
-      p_client_message_id: input.clientMessageId,
-      p_intent_key: input.intentKey,
-      p_content: input.content,
-      p_metadata: input.metadata ?? {},
-    },
-  );
+  const { data, error } = await db.rpc('er_append_assistant_question', {
+    p_org_id: input.orgId,
+    p_session_id: input.sessionId,
+    p_client_message_id: input.clientMessageId,
+    p_intent_key: input.intentKey,
+    p_content: input.content,
+    p_metadata: (input.metadata ?? {}) as Json,
+  });
+
+  if (error) throw new RpcError('er_append_assistant_question', error.message);
+
+  return data as unknown as AppendQuestionResult;
 }
 
 export type ConflictResolution =
@@ -226,11 +155,15 @@ export async function resolveConflict(
     resolution: ConflictResolution;
   },
 ): Promise<ResolveConflictResult> {
-  return callUntypedRpc<ResolveConflictResult>(db, 'er_resolve_conflict', {
+  const { data, error } = await db.rpc('er_resolve_conflict', {
     p_org_id: input.orgId,
     p_conflict_id: input.conflictId,
     p_resolution: input.resolution,
   });
+
+  if (error) throw new RpcError('er_resolve_conflict', error.message);
+
+  return data as unknown as ResolveConflictResult;
 }
 
 /**
@@ -248,7 +181,14 @@ export async function recordAiCall(
 ): Promise<string> {
   const { telemetry } = input;
 
-  return callUntypedRpc<string>(db, 'er_record_ai_call', {
+  // why: `supabase gen types` cannot express a nullable function argument, so
+  // every `p_*` lands as a non-null `string`/`number`. In the SQL
+  // (`0002_er_hardening.sql`) `p_session_id`, `p_request_id`, `p_input_tokens`,
+  // `p_output_tokens`, `p_cost_usd` and `p_error_code` are all nullable, and a
+  // call made outside a session or before a usage report legitimately passes
+  // null. This is a generator limitation, not stale types — regenerating
+  // `database.ts` does not remove it.
+  const args = {
     p_org_id: input.orgId,
     p_session_id: input.sessionId,
     p_purpose: telemetry.purpose,
@@ -261,7 +201,13 @@ export async function recordAiCall(
     p_latency_ms: telemetry.latencyMs,
     p_status: telemetry.status,
     p_error_code: telemetry.errorCode,
-  });
+  } as unknown as Database['public']['Functions']['er_record_ai_call']['Args'];
+
+  const { data, error } = await db.rpc('er_record_ai_call', args);
+
+  if (error) throw new RpcError('er_record_ai_call', error.message);
+
+  return data;
 }
 
 export async function appendSessionEvent(
@@ -273,11 +219,13 @@ export async function appendSessionEvent(
     payload?: Record<string, unknown>;
   },
 ): Promise<void> {
-  await callUntypedRpc<string>(db, 'er_append_event', {
+  const { error } = await db.rpc('er_append_event', {
     p_org_id: input.orgId,
     p_event_type: input.eventType,
     p_subject_type: 'session',
     p_subject_id: input.sessionId,
-    p_payload: input.payload ?? {},
+    p_payload: (input.payload ?? {}) as Json,
   });
+
+  if (error) throw new RpcError('er_append_event', error.message);
 }

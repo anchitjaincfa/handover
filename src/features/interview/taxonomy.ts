@@ -13,7 +13,6 @@ import {
   humanizeKey,
 } from '@/lib/format';
 import { createClient } from '@/lib/supabase/server';
-import { looseFrom, looseRows } from '@/features/interview/rpc';
 
 /**
  * The 55 keys extraction is allowed to emit as canonical facts. Everything
@@ -88,60 +87,56 @@ function asArc(value: string): InterviewArc {
   return ARCS.has(value) ? (value as InterviewArc) : 'transferability';
 }
 
+/** `er_coverage_requirement.applicability_rule` is `jsonb`, so it arrives as `Json`. */
+function asApplicabilityRule(value: Json): {
+  kind?: string;
+  expression?: string;
+} {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+
+  const kind = value.kind;
+  const expression = value.expression;
+
+  return {
+    kind: typeof kind === 'string' ? kind : undefined,
+    expression: typeof expression === 'string' ? expression : undefined,
+  };
+}
+
 /**
  * `er_fact_definition` and `er_coverage_requirement` are global reference data
  * (`using (true)` select policies) and change only with a migration, so one
  * read per request is enough.
  */
-interface RawFactDefinition {
-  id: string;
-  key: string;
-  domain: string;
-  label: string;
-  data_type: string;
-  unit: string | null;
-  score_eligible: boolean;
-  sensitivity: string;
-  subject_entity_kind: string | null;
-  buyer_reason: string | null;
-}
-
-interface RawCoverageRequirement {
-  id: string;
-  intent_key: string;
-  arc: string;
-  domain: string;
-  label: string | null;
-  entity_type: string;
-  importance: number;
-  minimum_evidence_grade: string | null;
-  question_prompt: string;
-  buyer_reason: string | null;
-  required_fact_keys: string[] | null;
-  applicability_rule: { kind?: string; expression?: string } | null;
-}
-
 export const loadTaxonomy = cache(async (): Promise<TaxonomyCatalog> => {
   const supabase = await createClient();
 
-  const [definitions, requirements] = await Promise.all([
-    looseRows<RawFactDefinition>(
-      looseFrom(supabase, 'er_fact_definition')
-        .select(
-          'id,key,domain,label,data_type,unit,score_eligible,sensitivity,subject_entity_kind,buyer_reason',
-        )
-        .eq('active', true)
-        .limit(600),
-    ),
-    looseRows<RawCoverageRequirement>(
-      looseFrom(supabase, 'er_coverage_requirement')
-        .select(
-          'id,intent_key,arc,domain,label,entity_type,importance,minimum_evidence_grade,question_prompt,buyer_reason,required_fact_keys,applicability_rule',
-        )
-        .eq('active', true)
-        .limit(300),
-    ),
+  const [definitionsResult, requirementsResult] = await Promise.all([
+    supabase
+      .from('er_fact_definition')
+      .select(
+        'id,key,domain,label,data_type,unit,score_eligible,sensitivity,subject_entity_kind,buyer_reason',
+      )
+      .eq('active', true)
+      .limit(600),
+    supabase
+      .from('er_coverage_requirement')
+      .select(
+        'id,intent_key,arc,domain,label,entity_type,importance,minimum_evidence_grade,question_prompt,buyer_reason,required_fact_keys,applicability_rule',
+      )
+      .eq('active', true)
+      .limit(300),
   ]);
+
+  if (definitionsResult.error) throw new Error(definitionsResult.error.message);
+  if (requirementsResult.error) {
+    throw new Error(requirementsResult.error.message);
+  }
+
+  const definitions = definitionsResult.data ?? [];
+  const requirements = requirementsResult.data ?? [];
 
   const factDefinitions: FactDefinitionRow[] = definitions.map((row) => ({
     id: row.id,
