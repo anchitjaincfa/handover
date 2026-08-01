@@ -1,0 +1,555 @@
+@import "tailwindcss";
+
+/*
+ * Handover design tokens — Tailwind v4.
+ *
+ * There is no tailwind.config.js. Everything theme-related lives here.
+ * Design intent: a private-bank statement, not a SaaS dashboard.
+ * Warm off-white / deep charcoal grounds, one deep green accent, amber for
+ * caution, muted red for critical. No gradients. No glassmorphism.
+ *
+ * Semantic colours are declared as `--color-*` inside `@theme inline` so that
+ * Tailwind generates utilities (bg-surface, text-ink-muted, border-line, …)
+ * that resolve at runtime to the CSS variables below. That is what lets a
+ * single set of class names follow both the OS preference and the
+ * `data-theme` override.
+ */
+
+@theme inline {
+  /* Grounds and ink */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-strong: var(--ink-strong);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-inverse: var(--ink-inverse);
+
+  /* Structure */
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-focus: var(--focus);
+
+  /* Accents — one green, one amber, one muted red, one slate-blue info */
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-caution-ink: var(--caution-ink);
+
+  --color-critical: var(--critical);
+  --color-critical-soft: var(--critical-soft);
+  --color-critical-ink: var(--critical-ink);
+
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-ink: var(--neutral-ink);
+
+  /* Evidence grades — deliberately not reusing the status ramp */
+  --color-evidence-owner: var(--evidence-owner);
+  --color-evidence-collaborator: var(--evidence-collaborator);
+  --color-evidence-document: var(--evidence-document);
+  --color-evidence-third-party: var(--evidence-third-party);
+  --color-evidence-disputed: var(--evidence-disputed);
+
+  /* Data visualisation ramp — ordered, colour-blind safe, no rainbow */
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+  --color-viz-4: var(--viz-4);
+  --color-viz-5: var(--viz-5);
+  --color-viz-6: var(--viz-6);
+  --color-viz-track: var(--viz-track);
+
+  /* Typography */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.375rem;
+  --text-4xl--line-height: 2.625rem;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 3.125rem;
+
+  /* Radii — restrained. Nothing rounder than 8px except pills. */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Shadows — barely there. Paper, not plastic. */
+  --shadow-card: 0 1px 2px rgb(23 21 18 / 0.05);
+  --shadow-raised: 0 1px 3px rgb(23 21 18 / 0.07),
+    0 6px 16px -8px rgb(23 21 18 / 0.1);
+  --shadow-overlay: 0 12px 40px -12px rgb(23 21 18 / 0.28);
+
+  /* App shell metrics */
+  --spacing-sidebar: 16rem;
+  --spacing-topbar: 3.5rem;
+  --spacing-measure: 42rem;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Light theme (default)                                                    */
+/* ---------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  --canvas: #f7f5f1;
+  --surface: #fffefb;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f1eee8;
+
+  --ink: #241f1a;
+  --ink-strong: #15120f;
+  --ink-muted: #6b6259;
+  --ink-faint: #98908a;
+  --ink-inverse: #fbfaf7;
+
+  --line: #e3ded5;
+  --line-strong: #cdc6ba;
+  --focus: #1f5140;
+
+  --accent: #1f5140;
+  --accent-strong: #163a2e;
+  --accent-soft: #e4ede8;
+  --accent-ink: #17402f;
+
+  --caution: #9a6a12;
+  --caution-soft: #f6eeda;
+  --caution-ink: #6f4b06;
+
+  --critical: #9a3b32;
+  --critical-soft: #f6e6e3;
+  --critical-ink: #74291f;
+
+  --info: #3f5a72;
+  --info-soft: #e6ecf1;
+  --info-ink: #2c4155;
+
+  --neutral-soft: #eeeae3;
+  --neutral-ink: #55504a;
+
+  --evidence-owner: #8d8378;
+  --evidence-collaborator: #4c6b86;
+  --evidence-document: #2f6b52;
+  --evidence-third-party: #1f5140;
+  --evidence-disputed: #9a3b32;
+
+  --viz-1: #1f5140;
+  --viz-2: #4c6b86;
+  --viz-3: #9a6a12;
+  --viz-4: #7a6a92;
+  --viz-5: #9a3b32;
+  --viz-6: #5f7a5b;
+  --viz-track: #e6e1d8;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Dark theme                                                               */
+/* ---------------------------------------------------------------------- */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --canvas: #14120f;
+    --surface: #1b1815;
+    --surface-raised: #221e1a;
+    --surface-sunken: #100e0c;
+
+    --ink: #ece7df;
+    --ink-strong: #fbf9f5;
+    --ink-muted: #a49b8f;
+    --ink-faint: #7b7267;
+    --ink-inverse: #14120f;
+
+    --line: #322d27;
+    --line-strong: #4a433a;
+    --focus: #7fb69c;
+
+    --accent: #7fb69c;
+    --accent-strong: #9ccbb4;
+    --accent-soft: #1c2c26;
+    --accent-ink: #a9d3c0;
+
+    --caution: #d8a850;
+    --caution-soft: #2e2617;
+    --caution-ink: #e6bd77;
+
+    --critical: #d98b80;
+    --critical-soft: #301d1a;
+    --critical-ink: #e8a79d;
+
+    --info: #8aa8c2;
+    --info-soft: #1b232b;
+    --info-ink: #a6c0d6;
+
+    --neutral-soft: #262119;
+    --neutral-ink: #b4aba0;
+
+    --evidence-owner: #9c9184;
+    --evidence-collaborator: #8aa8c2;
+    --evidence-document: #7fb69c;
+    --evidence-third-party: #9ccbb4;
+    --evidence-disputed: #d98b80;
+
+    --viz-1: #7fb69c;
+    --viz-2: #8aa8c2;
+    --viz-3: #d8a850;
+    --viz-4: #b0a0c8;
+    --viz-5: #d98b80;
+    --viz-6: #9bb392;
+    --viz-track: #2b2620;
+  }
+}
+
+/* Explicit override always wins over the OS preference, in both directions. */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f7f5f1;
+  --surface: #fffefb;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f1eee8;
+
+  --ink: #241f1a;
+  --ink-strong: #15120f;
+  --ink-muted: #6b6259;
+  --ink-faint: #98908a;
+  --ink-inverse: #fbfaf7;
+
+  --line: #e3ded5;
+  --line-strong: #cdc6ba;
+  --focus: #1f5140;
+
+  --accent: #1f5140;
+  --accent-strong: #163a2e;
+  --accent-soft: #e4ede8;
+  --accent-ink: #17402f;
+
+  --caution: #9a6a12;
+  --caution-soft: #f6eeda;
+  --caution-ink: #6f4b06;
+
+  --critical: #9a3b32;
+  --critical-soft: #f6e6e3;
+  --critical-ink: #74291f;
+
+  --info: #3f5a72;
+  --info-soft: #e6ecf1;
+  --info-ink: #2c4155;
+
+  --neutral-soft: #eeeae3;
+  --neutral-ink: #55504a;
+
+  --evidence-owner: #8d8378;
+  --evidence-collaborator: #4c6b86;
+  --evidence-document: #2f6b52;
+  --evidence-third-party: #1f5140;
+  --evidence-disputed: #9a3b32;
+
+  --viz-1: #1f5140;
+  --viz-2: #4c6b86;
+  --viz-3: #9a6a12;
+  --viz-4: #7a6a92;
+  --viz-5: #9a3b32;
+  --viz-6: #5f7a5b;
+  --viz-track: #e6e1d8;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #14120f;
+  --surface: #1b1815;
+  --surface-raised: #221e1a;
+  --surface-sunken: #100e0c;
+
+  --ink: #ece7df;
+  --ink-strong: #fbf9f5;
+  --ink-muted: #a49b8f;
+  --ink-faint: #7b7267;
+  --ink-inverse: #14120f;
+
+  --line: #322d27;
+  --line-strong: #4a433a;
+  --focus: #7fb69c;
+
+  --accent: #7fb69c;
+  --accent-strong: #9ccbb4;
+  --accent-soft: #1c2c26;
+  --accent-ink: #a9d3c0;
+
+  --caution: #d8a850;
+  --caution-soft: #2e2617;
+  --caution-ink: #e6bd77;
+
+  --critical: #d98b80;
+  --critical-soft: #301d1a;
+  --critical-ink: #e8a79d;
+
+  --info: #8aa8c2;
+  --info-soft: #1b232b;
+  --info-ink: #a6c0d6;
+
+  --neutral-soft: #262119;
+  --neutral-ink: #b4aba0;
+
+  --evidence-owner: #9c9184;
+  --evidence-collaborator: #8aa8c2;
+  --evidence-document: #7fb69c;
+  --evidence-third-party: #9ccbb4;
+  --evidence-disputed: #d98b80;
+
+  --viz-1: #7fb69c;
+  --viz-2: #8aa8c2;
+  --viz-3: #d8a850;
+  --viz-4: #b0a0c8;
+  --viz-5: #d98b80;
+  --viz-6: #9bb392;
+  --viz-track: #2b2620;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Base                                                                     */
+/* ---------------------------------------------------------------------- */
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /*
+   * Tabular, lining numerals everywhere a figure can appear. Money columns
+   * must align; a readiness score must not jump width as it changes.
+   */
+  .tnum,
+  table,
+  th,
+  td,
+  time,
+  data,
+  output,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--ink-strong);
+    font-weight: 500;
+    letter-spacing: -0.011em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  /* Scrollbars stay quiet. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  dialog::backdrop {
+    background-color: rgb(20 18 15 / 0.45);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer utilities {
+  /* Horizontal scroll container for wide tables and charts. */
+  .scroll-x {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  /* Visually hidden but announced by screen readers. */
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  .measure {
+    max-width: var(--spacing-measure);
+  }
+}
+
+/* ---------------------------------------------------------------------- */
+/* Print — every artifact must print like a real document                   */
+/* ---------------------------------------------------------------------- */
+
+@media print {
+  :root {
+    color-scheme: light;
+
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --surface-sunken: #ffffff;
+    --ink: #000000;
+    --ink-strong: #000000;
+    --ink-muted: #333333;
+    --ink-faint: #555555;
+    --line: #bbbbbb;
+    --line-strong: #888888;
+    --accent: #14402f;
+    --accent-soft: #ffffff;
+    --caution: #7a5200;
+    --caution-soft: #ffffff;
+    --critical: #7a2b22;
+    --critical-soft: #ffffff;
+    --info: #2c4155;
+    --info-soft: #ffffff;
+    --neutral-soft: #ffffff;
+    --viz-track: #dddddd;
+  }
+
+  @page {
+    size: letter portrait;
+    margin: 18mm 16mm 20mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  /* Chrome hides these by default; make sure our charts still ink. */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    box-shadow: none !important;
+  }
+
+  [data-print="hide"],
+  [data-app-shell="sidebar"],
+  [data-app-shell="topbar"],
+  nav[aria-label="Primary"],
+  button:not([data-print="keep"]),
+  dialog:not([open]) {
+    display: none !important;
+  }
+
+  [data-print="only"] {
+    display: revert !important;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 8.5pt;
+    color: #555555;
+    word-break: break-all;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid-page;
+    page-break-after: avoid;
+  }
+
+  table,
+  figure,
+  [data-print="block"] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  .scroll-x {
+    overflow: visible !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
