@@ -45,23 +45,29 @@ export { EVENT_TYPE, appendEvent, type EventType } from './events';
 export {
   COMMENT_MAX_LENGTH,
   COMMENT_TARGET,
-  countOpenComments,
   extractMentions,
-  listOrgPeople,
-  loadCommentThread,
   toHandle,
   type CommentRecord,
   type CommentTarget,
   type CommentThread,
   type OrgPerson,
+} from './comment-model';
+
+export {
+  countOpenComments,
+  listOrgPeople,
+  loadCommentThread,
 } from './comments';
 
 export {
-  IDLE_COMMENT_RESULT,
   postComment,
   setCommentResolved,
-  type CommentActionResult,
 } from './comment-actions';
+
+export {
+  IDLE_COMMENT_RESULT,
+  type CommentActionResult,
+} from './comment-action-state';
 
 export { CommentPanel, type CommentPanelProps } from './comment-panel';
 export { CommentComposer, type CommentComposerProps } from './comment-composer';
@@ -92,11 +98,14 @@ export {
 } from './employee-scope';
 
 export {
-  IDLE_CONTRIBUTOR_INVITE,
   assignContributorDomain,
   createContributorInvite,
-  type ContributorInviteResult,
 } from './employee-scope-actions';
+
+export {
+  IDLE_CONTRIBUTOR_INVITE,
+  type ContributorInviteResult,
+} from './employee-scope-action-state';
 
 export {
   ContributorPanel,

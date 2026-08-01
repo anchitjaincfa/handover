@@ -11,15 +11,7 @@ import {
   resolveWorkspace,
 } from '@/features/collaboration';
 
-export interface AdvisorActionResult {
-  ok: boolean;
-  message: string | null;
-}
-
-export const IDLE_ADVISOR_RESULT: AdvisorActionResult = {
-  ok: false,
-  message: null,
-};
+import type { AdvisorActionResult } from './action-state';
 
 function field(formData: FormData, name: string): string | null {
   const value = formData.get(name);

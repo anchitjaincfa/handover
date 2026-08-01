@@ -20,13 +20,16 @@ export {
 } from './queries';
 
 export {
-  IDLE_ADVISOR_RESULT,
   connectAdvisor,
   recordClientInvite,
   revokeAdvisorLink,
   saveAdvisorBranding,
-  type AdvisorActionResult,
 } from './actions';
+
+export {
+  IDLE_ADVISOR_RESULT,
+  type AdvisorActionResult,
+} from './action-state';
 
 export { ClientCardView, PortfolioView } from './portfolio-view';
 export { InviteClientPanel } from './invite-client-panel';

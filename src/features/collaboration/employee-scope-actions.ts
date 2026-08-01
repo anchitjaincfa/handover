@@ -7,6 +7,7 @@ import type { Json } from '@/contracts/database';
 import { createClient } from '@/lib/supabase/server';
 
 import { resolveWorkspace } from './access';
+import type { ContributorInviteResult } from './employee-scope-action-state';
 import {
   CONTRIBUTABLE_DOMAINS,
   DOMAIN_DESCRIPTORS,
@@ -14,29 +15,9 @@ import {
 } from './domains';
 import { EVENT_TYPE, appendEvent } from './events';
 
-export interface ContributorInviteResult {
-  ok: boolean;
-  message: string | null;
-  /** Relative path the owner copies and sends themselves. Never emailed. */
-  inviteUrl: string | null;
-}
-
-export const IDLE_CONTRIBUTOR_INVITE: ContributorInviteResult = {
-  ok: false,
-  message: null,
-  inviteUrl: null,
-};
-
 const domainSchema = z.enum(
   CONTRIBUTABLE_DOMAINS as unknown as [KnowledgeDomain, ...KnowledgeDomain[]],
 );
-
-const inviteSchema = z.object({
-  orgId: z.string().uuid(),
-  email: z.string().email().transform((value) => value.trim().toLowerCase()),
-  domain: domainSchema,
-  path: z.string().startsWith('/'),
-});
 
 function field(formData: FormData, name: string): string | null {
   const value = formData.get(name);
@@ -95,90 +76,19 @@ async function saveSettings(
 }
 
 /**
- * Creates an `employee` invitation scoped to one domain, and returns the link
- * for the owner to send themselves. Nothing is emailed from this product.
+ * Employee contribution links fail closed until their single-domain scope is
+ * enforced by database RPCs. Keep this server-side refusal even though the UI
+ * does not render a form: a stale client must not be able to create a link.
  */
 export async function createContributorInvite(
   _previous: ContributorInviteResult,
-  formData: FormData,
+  _formData: FormData,
 ): Promise<ContributorInviteResult> {
-  const parsed = inviteSchema.safeParse({
-    orgId: field(formData, 'orgId'),
-    email: field(formData, 'email'),
-    domain: field(formData, 'domain'),
-    path: field(formData, 'path'),
-  });
-
-  if (!parsed.success) {
-    return {
-      ok: false,
-      message:
-        'Enter a working email address and pick the section they should fill in.',
-      inviteUrl: null,
-    };
-  }
-
-  const input = parsed.data;
-  const resolution = await resolveWorkspace({ orgId: input.orgId });
-
-  if (resolution.status !== 'ok' || !resolution.context.isOwner) {
-    return {
-      ok: false,
-      message: 'Only the owner of this business can invite a contributor.',
-      inviteUrl: null,
-    };
-  }
-
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.rpc('er_create_invite', {
-    p_org_id: input.orgId,
-    p_email: input.email,
-    p_role: 'employee',
-  });
-
-  if (error || !data || typeof data !== 'object' || Array.isArray(data)) {
-    return {
-      ok: false,
-      message: 'That invitation could not be created. Try again in a moment.',
-      inviteUrl: null,
-    };
-  }
-
-  const token = (data as Record<string, Json>).token;
-  if (typeof token !== 'string') {
-    return {
-      ok: false,
-      message: 'That invitation could not be created. Try again in a moment.',
-      inviteUrl: null,
-    };
-  }
-
-  const settings = await loadSettings(input.orgId);
-  if (settings) {
-    const pending = asObject(settings.employeeInviteScopes);
-    pending[input.email] = input.domain;
-    settings.employeeInviteScopes = pending;
-    await saveSettings(input.orgId, settings);
-  }
-
-  await appendEvent({
-    orgId: input.orgId,
-    type: EVENT_TYPE.MEMBER_SCOPE_ASSIGNED,
-    subjectType: 'invite',
-    payload: {
-      email: input.email,
-      domain: input.domain,
-      title: `Invited to fill in ${DOMAIN_DESCRIPTORS[input.domain].label}`,
-    },
-  });
-
-  revalidatePath(input.path);
-
   return {
-    ok: true,
-    message: `Link ready. Send it to ${input.email} yourself — Handover does not send email. They will see only "${DOMAIN_DESCRIPTORS[input.domain].label}" and nothing about your pay or your asking price.`,
-    inviteUrl: `/invite/${token}`,
+    ok: false,
+    message:
+      'Contribution links are temporarily unavailable while Handover finishes enforcing single-section access in the database.',
+    inviteUrl: null,
   };
 }
 

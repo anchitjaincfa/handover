@@ -44,6 +44,15 @@ export interface AnalysisContext {
   bundle: AnalysisBundle;
 }
 
+export interface LoadSnapshotOptions {
+  /** Override the last stored cutoff when building a new live snapshot. */
+  cutoff?: string;
+  /** A temporary identity for an analysis run that has not been stored yet. */
+  snapshotId?: string;
+  /** Persistence must never turn a failed table read into an empty result. */
+  strict?: boolean;
+}
+
 /** Cached per request: seven screens share one read. */
 export const loadAnalysis = cache(
   async (orgId: string): Promise<AnalysisContext> => {
@@ -53,7 +62,10 @@ export const loadAnalysis = cache(
   },
 );
 
-export async function loadSnapshot(orgId: string): Promise<AnalysisSnapshot> {
+export async function loadSnapshot(
+  orgId: string,
+  options: LoadSnapshotOptions = {},
+): Promise<AnalysisSnapshot> {
   const supabase = await createClient();
 
   const [
@@ -141,6 +153,21 @@ export async function loadSnapshot(orgId: string): Promise<AnalysisSnapshot> {
       .limit(1),
   ]);
 
+  if (options.strict) {
+    assertReadSucceeded('entities', entities.error);
+    assertReadSucceeded('facts', facts.error);
+    assertReadSucceeded('add-backs', addbacks.error);
+    assertReadSucceeded('financial periods', periods.error);
+    assertReadSucceeded('debts', debts.error);
+    assertReadSucceeded('valuation assumptions', valuation.error);
+    assertReadSucceeded('coverage requirements', requirements.error);
+    assertReadSucceeded('requirement states', requirementStates.error);
+    assertReadSucceeded('work items', workItems.error);
+    assertReadSucceeded('observations', observations.error);
+    assertReadSucceeded('documents', documents.error);
+    assertReadSucceeded('latest snapshot', latestSnapshot.error);
+  }
+
   const documentNames = new Map(
     (documents.data ?? []).map((row) => [row.id, row.name]),
   );
@@ -154,7 +181,9 @@ export async function loadSnapshot(orgId: string): Promise<AnalysisSnapshot> {
   }));
 
   const cutoff =
-    latestSnapshot.data?.[0]?.fact_cutoff ?? new Date().toISOString().slice(0, 10);
+    options.cutoff ??
+    latestSnapshot.data?.[0]?.fact_cutoff ??
+    new Date().toISOString();
 
   const factRows: SnapshotFactInput[] = (facts.data ?? [])
     .map((row): SnapshotFactInput | null => {
@@ -338,7 +367,8 @@ export async function loadSnapshot(orgId: string): Promise<AnalysisSnapshot> {
   const ownerEntityId = findOwnerEntityId(entityRows, factRows);
 
   return createFactSnapshot({
-    snapshotId: latestSnapshot.data?.[0]?.id ?? `live:${orgId}`,
+    snapshotId:
+      options.snapshotId ?? latestSnapshot.data?.[0]?.id ?? `live:${orgId}`,
     orgId,
     cutoff,
     entities: entityRows,
@@ -357,6 +387,15 @@ export async function loadSnapshot(orgId: string): Promise<AnalysisSnapshot> {
       ownerEntityId,
     },
   });
+}
+
+function assertReadSucceeded(
+  label: string,
+  error: { message: string } | null,
+): void {
+  if (error) {
+    throw new Error(`Could not read ${label} for analysis: ${error.message}`);
+  }
 }
 
 /**

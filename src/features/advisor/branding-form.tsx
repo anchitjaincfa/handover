@@ -13,10 +13,12 @@ import {
 } from '@/components/ui';
 
 import {
-  IDLE_ADVISOR_RESULT,
   saveAdvisorBranding,
-  type AdvisorActionResult,
 } from './actions';
+import {
+  IDLE_ADVISOR_RESULT,
+  type AdvisorActionResult,
+} from './action-state';
 import type { AdvisorBranding } from './queries';
 
 export function BrandingForm({

@@ -3,14 +3,16 @@
 import { useActionState } from 'react';
 
 import { Badge, Button, Input, Select, Td, Tr } from '@/components/ui';
-import type { OrgPerson } from '@/features/collaboration';
+import type { OrgPerson } from '@/features/collaboration/client';
 import { formatDate } from '@/lib/format';
 
 import {
-  IDLE_WORK_RESULT,
   saveDataRoomRow,
-  type WorkActionResult,
 } from './actions';
+import {
+  IDLE_WORK_RESULT,
+  type WorkActionResult,
+} from './action-state';
 import {
   DOCUMENT_STATUSES,
   DOCUMENT_STATUS_LABEL,

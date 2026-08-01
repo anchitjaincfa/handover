@@ -58,9 +58,9 @@ export const ROLE_DESCRIPTORS: Record<MemberRole, RoleDescriptor> = {
   employee: {
     role: MEMBER_ROLE.EMPLOYEE,
     label: 'Employee',
-    summary: 'Someone on the team answering about one part of the work',
+    summary: 'Single-section contributor access is temporarily paused',
     permissions:
-      'Can see and answer only the areas you point them at. Cannot see the money, the price, or who else is involved.',
+      'Cannot open business data while Handover finishes enforcing single-section access in the database. New employee invitations are unavailable.',
     canWrite: false,
     isAdmin: false,
   },

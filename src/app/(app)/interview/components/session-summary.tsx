@@ -14,7 +14,7 @@ import {
   type CapturedItemView,
   type CoverageSnapshot,
   type GapView,
-} from '@/features/interview';
+} from '@/features/interview/client';
 
 interface SessionSummaryProps {
   captured: CapturedItemView[];

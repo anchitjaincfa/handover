@@ -118,11 +118,14 @@ export {
 } from '@/features/interview/turn-service';
 
 export {
-  CONFLICT_RESOLUTION_LABEL,
   applyConflictResolution,
   loadOpenConflicts,
-  type ConflictResolution,
 } from '@/features/interview/conflicts';
+
+export {
+  CONFLICT_RESOLUTION_LABEL,
+  type ConflictResolution,
+} from '@/features/interview/conflict-model';
 
 export {
   buildRefreshChangelog,

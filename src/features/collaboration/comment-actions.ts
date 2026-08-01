@@ -6,23 +6,14 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 
 import { resolveWorkspace } from './access';
+import type { CommentActionResult } from './comment-action-state';
 import {
   COMMENT_MAX_LENGTH,
   extractMentions,
-  listOrgPeople,
   type CommentTarget,
-} from './comments';
+} from './comment-model';
+import { listOrgPeople } from './comments';
 import { EVENT_TYPE, appendEvent } from './events';
-
-export interface CommentActionResult {
-  ok: boolean;
-  message: string | null;
-}
-
-export const IDLE_COMMENT_RESULT: CommentActionResult = {
-  ok: false,
-  message: null,
-};
 
 const targetSchema = z.enum([
   'artifact',

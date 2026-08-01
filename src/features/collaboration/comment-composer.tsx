@@ -6,10 +6,14 @@ import { Alert, Button, Textarea } from '@/components/ui';
 
 import {
   IDLE_COMMENT_RESULT,
-  postComment,
   type CommentActionResult,
-} from './comment-actions';
-import { COMMENT_MAX_LENGTH, type CommentTarget, type OrgPerson } from './comments';
+} from './comment-action-state';
+import { postComment } from './comment-actions';
+import {
+  COMMENT_MAX_LENGTH,
+  type CommentTarget,
+  type OrgPerson,
+} from './comment-model';
 
 export interface CommentComposerProps {
   orgId: string;

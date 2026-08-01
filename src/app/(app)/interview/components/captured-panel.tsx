@@ -6,7 +6,7 @@ import {
   EmptyState,
   EvidenceBadge,
 } from '@/components/ui';
-import type { CapturedItemView } from '@/features/interview';
+import type { CapturedItemView } from '@/features/interview/client';
 
 interface CapturedPanelProps {
   items: CapturedItemView[];

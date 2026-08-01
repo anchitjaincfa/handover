@@ -334,10 +334,10 @@ export async function inviteMemberAction(
 /**
  * Withdraw a pending invitation.
  *
- * NOTE FOR INTEGRATION: `er_invite` currently has a SELECT policy and a
- * column-level SELECT grant only — there is no UPDATE grant or policy — so
- * this write is refused by the database today. The failure is surfaced
- * honestly rather than pretended away. See INTEGRATION_NOTES.md (agent C).
+ * Invite writes stay RPC-only: authenticated users deliberately have no
+ * direct UPDATE grant on `er_invite`. The function is owner-gated, scoped to
+ * the explicit organization and invitation ids, idempotent, and records the
+ * transition in `er_event`.
  */
 export async function revokeInviteAction(
   _previous: ActionState,
@@ -356,30 +356,36 @@ export async function revokeInviteAction(
 
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from('er_invite')
-    .update({ status: 'revoked' })
-    .eq('id', parsed.data.inviteId)
-    .eq('org_id', parsed.data.orgId)
-    .eq('status', 'pending')
-    .select('id');
-
-  const count = data?.length ?? 0;
+    .rpc('er_revoke_invite', {
+      p_invite_id: parsed.data.inviteId,
+      p_org_id: parsed.data.orgId,
+    });
 
   if (error) {
     return actionError(
-      'Handover could not withdraw this invitation. The link is single-use, only works for the address it was issued to, and stops working on its expiry date.',
+      describeDbError(
+        error,
+        'Handover could not withdraw this invitation. The link is single-use, only works for the address it was issued to, and stops working on its expiry date.',
+      ),
     );
   }
 
-  if (count === 0) {
+  const result =
+    data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+
+  if (!result || result.status !== 'revoked') {
     return actionError(
-      'That invitation is no longer pending. It may already have been accepted or withdrawn.',
+      'Handover could not confirm that the invitation was withdrawn. Refresh the page before trying again.',
     );
   }
 
   revalidatePath('/settings/members');
 
-  return actionSuccess('Invitation withdrawn. The link no longer works.');
+  return actionSuccess(
+    result.revoked === false
+      ? 'Invitation was already withdrawn. The link no longer works.'
+      : 'Invitation withdrawn. The link no longer works.',
+  );
 }
 
 /**

@@ -210,6 +210,14 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  if (turn.analysisRefreshFailed) {
+    notices.push({
+      tone: 'info',
+      title: 'Answer saved; analysis refresh delayed',
+      body: 'Your answer is safely on file. The readiness score and analysis did not refresh this time and will catch up after a later save.',
+    });
+  }
+
   if (turnData.phase === SESSION_PHASE.REVIEW) {
     notices.push({
       tone: 'info',

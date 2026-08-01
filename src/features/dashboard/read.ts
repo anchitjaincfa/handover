@@ -79,21 +79,9 @@ const PILLAR_PROJECTION: Record<PillarKey, ProjectionKey> = {
 };
 
 export async function readDashboard(
-  userId: string,
+  orgId: string,
 ): Promise<DashboardReadOutcome> {
   const supabase = await createClient();
-
-  const { data: memberships } = await supabase
-    .from('er_member')
-    .select('org_id, role')
-    .eq('user_id', userId)
-    .limit(5);
-
-  const orgId = memberships?.[0]?.org_id ?? null;
-
-  if (!orgId) {
-    return { model: null, noOrganization: true, traceIndex: new Map() };
-  }
 
   const { data: org } = await supabase
     .from('er_org')

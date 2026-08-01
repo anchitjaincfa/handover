@@ -3,7 +3,8 @@ import 'server-only';
 import type { Json } from '@/contracts/database';
 import { createClient } from '@/lib/supabase/server';
 
-import { listOrgPeople, type OrgPerson } from './comments';
+import type { OrgPerson } from './comment-model';
+import { listOrgPeople } from './comments';
 
 /**
  * The activity feed is a READ of `er_event`. Nothing in this module writes —

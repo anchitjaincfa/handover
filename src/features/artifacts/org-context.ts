@@ -3,19 +3,19 @@ import 'server-only';
 /**
  * Which organization this request is acting on.
  *
- * INTEGRATION: this is a placeholder for the real org resolver that the
- * auth/orgs package owns. It is deliberately one small file with one exported
- * function so swapping it is a one-line change in every caller's import. It
- * uses only the request-scoped Supabase client and RLS — there is no
- * service-role path here and there must never be one.
+ * This adapter deliberately delegates selection to the canonical org feature.
+ * That keeps documents, the authenticated shell and every other workspace on
+ * the same validated `handover.org` preference, including for people who
+ * belong to more than one business or advisor practice.
  */
 
-import { cookies } from 'next/headers';
-
 import type { MemberRole } from '@/contracts/domain';
-import { createClient } from '@/lib/supabase/server';
+import {
+  ACTIVE_ORG_COOKIE,
+  getOrgContext as getCanonicalOrgContext,
+} from '@/features/org';
 
-export const ACTIVE_ORG_COOKIE = 'handover_org';
+export { ACTIVE_ORG_COOKIE };
 
 export interface OrgContext {
   orgId: string;
@@ -31,45 +31,20 @@ export interface OrgContext {
 }
 
 export async function getOrgContext(): Promise<OrgContext | null> {
-  const supabase = await createClient();
+  const context = await getCanonicalOrgContext();
+  if (!context) return null;
 
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub;
-
-  if (typeof userId !== 'string' || userId === '') return null;
-
-  const cookieStore = await cookies();
-  const preferred = cookieStore.get(ACTIVE_ORG_COOKIE)?.value ?? null;
-
-  const { data: memberships, error } = await supabase
-    .from('er_member')
-    .select('org_id, role, er_org!inner(id, slug, name, is_demo, status)')
-    .eq('user_id', userId);
-
-  if (error || !memberships || memberships.length === 0) return null;
-
-  const usable = memberships.filter(
-    (row) => row.er_org && row.er_org.status === 'active',
-  );
-
-  if (usable.length === 0) return null;
-
-  const selected =
-    usable.find((row) => row.org_id === preferred) ??
-    usable.find((row) => row.role === 'owner') ??
-    usable[0];
-
-  const role = selected.role as MemberRole;
+  const role = context.org.role as MemberRole;
 
   return {
-    orgId: selected.org_id,
-    orgSlug: selected.er_org.slug,
-    orgName: selected.er_org.name,
-    isDemo: selected.er_org.is_demo,
+    orgId: context.org.id,
+    orgSlug: context.org.slug,
+    orgName: context.org.name,
+    isDemo: context.org.isDemo,
     role,
-    userId,
-    canAdminister: role === 'owner',
-    canWrite: role === 'owner' || role === 'collaborator',
+    userId: context.user.id,
+    canAdminister: context.isAdmin,
+    canWrite: context.canWrite,
   };
 }
 

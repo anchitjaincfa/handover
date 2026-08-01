@@ -60,7 +60,10 @@ export const inviteSchema = z.object({
     .max(254, 'That email address is too long.')
     .toLowerCase()
     .pipe(z.email('That does not look like an email address.')),
-  role: memberRoleSchema,
+  role: memberRoleSchema.refine(
+    (role) => role !== MEMBER_ROLE.EMPLOYEE,
+    'Employee contributor invitations are temporarily unavailable.',
+  ),
   /** Days until the link stops working. Kept short on purpose. */
   expiresInDays: z.coerce
     .number()
@@ -80,7 +83,10 @@ export const revokeInviteSchema = z.object({
 export const memberRoleChangeSchema = z.object({
   orgId: z.uuid(),
   userId: z.uuid(),
-  role: memberRoleSchema,
+  role: memberRoleSchema.refine(
+    (role) => role !== MEMBER_ROLE.EMPLOYEE,
+    'Employee contributor access is temporarily unavailable.',
+  ),
 });
 
 export const removeMemberSchema = z.object({

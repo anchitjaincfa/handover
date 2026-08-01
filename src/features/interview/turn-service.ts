@@ -12,6 +12,7 @@ import { scrubCredentials } from '@/lib/ai/credential-safety';
 import { extractTurn } from '@/lib/ai/extract-turn';
 import type { InterviewExtraction } from '@/lib/ai/extraction';
 import type { AiCallTelemetry } from '@/lib/ai/runtime';
+import { refreshAnalysisAfterCanonicalWrite } from '@/features/analysis/server';
 import { INTERVIEW_CAPS } from '@/features/interview/constants';
 import {
   ensureBusinessEntity,
@@ -94,6 +95,8 @@ export interface TurnResult {
   answerText: string;
   acknowledgement: string | null;
   extractionFailed: boolean;
+  /** The answer is safe; only its derived snapshot failed to refresh. */
+  analysisRefreshFailed: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -543,6 +546,7 @@ export async function runTurn(input: {
       answerText: '',
       acknowledgement: null,
       extractionFailed: false,
+      analysisRefreshFailed: false,
     };
   }
 
@@ -688,6 +692,14 @@ export async function runTurn(input: {
     throw error;
   }
 
+  // `er_commit_turn` has committed at this point. Analysis is deliberately a
+  // second, best-effort transaction: a broken projection or storage RPC must
+  // never make a safely recorded owner answer look lost.
+  const analysisRefresh = await refreshAnalysisAfterCanonicalWrite(
+    org.orgId,
+    'interview',
+  );
+
   // ---- Session bookkeeping ------------------------------------------------
   const metadata = { ...projected.session.metadata };
   metadata.pendingIntentKey = selected.intent.intentKey;
@@ -735,6 +747,7 @@ export async function runTurn(input: {
     answerText,
     acknowledgement,
     extractionFailed: extractionOutcome.failure !== null,
+    analysisRefreshFailed: !analysisRefresh.ok,
   };
 }
 
@@ -900,4 +913,3 @@ export function summariseTurn(result: TurnResult) {
     previousAnswerSummary: previousAnswerSummary(result.answerText),
   };
 }
-

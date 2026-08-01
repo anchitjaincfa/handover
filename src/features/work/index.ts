@@ -78,14 +78,17 @@ export {
 } from './queries';
 
 export {
-  IDLE_WORK_RESULT,
   bulkUpdateWorkItems,
   createWorkItem,
   saveDataRoomRow,
   trackGapAsWorkItem,
   updateWorkItem,
-  type WorkActionResult,
 } from './actions';
+
+export {
+  IDLE_WORK_RESULT,
+  type WorkActionResult,
+} from './action-state';
 
 export { ScoreTrajectoryCard, WorkSummaryStats } from './work-summary';
 export { WorkToolbar } from './work-toolbar';

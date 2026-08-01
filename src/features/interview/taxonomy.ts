@@ -3,6 +3,7 @@ import 'server-only';
 import { cache } from 'react';
 
 import type { EvidenceGrade, InterviewArc } from '@/contracts/domain';
+import type { Json } from '@/contracts/database';
 import { SCORE_ELIGIBLE_FACT_KEYS } from '@/contracts/facts';
 import type { FactValue } from '@/contracts/facts';
 import {
@@ -151,23 +152,27 @@ export const loadTaxonomy = cache(async (): Promise<TaxonomyCatalog> => {
     buyerReason: row.buyer_reason ?? null,
   }));
 
-  const requirementRows: CoverageRequirementRow[] = requirements.map((row) => ({
-    id: row.id,
-    intentKey: row.intent_key,
-    arc: asArc(row.arc),
-    domain: row.domain,
-    label: row.label ?? row.question_prompt,
-    entityType: row.entity_type,
-    importance: clampImportance(row.importance),
-    minimumEvidenceGrade: asEvidenceGrade(row.minimum_evidence_grade),
-    questionPrompt: row.question_prompt,
-    buyerReason: row.buyer_reason ?? null,
-    requiredFactKeys: row.required_fact_keys ?? [],
-    applicabilityRule: {
-      kind: row.applicability_rule?.kind ?? 'always',
-      expression: row.applicability_rule?.expression,
-    },
-  }));
+  const requirementRows: CoverageRequirementRow[] = requirements.map((row) => {
+    const applicabilityRule = asApplicabilityRule(row.applicability_rule);
+
+    return {
+      id: row.id,
+      intentKey: row.intent_key,
+      arc: asArc(row.arc),
+      domain: row.domain,
+      label: row.label ?? row.question_prompt,
+      entityType: row.entity_type,
+      importance: clampImportance(row.importance),
+      minimumEvidenceGrade: asEvidenceGrade(row.minimum_evidence_grade),
+      questionPrompt: row.question_prompt,
+      buyerReason: row.buyer_reason ?? null,
+      requiredFactKeys: row.required_fact_keys ?? [],
+      applicabilityRule: {
+        kind: applicabilityRule.kind ?? 'always',
+        expression: applicabilityRule.expression,
+      },
+    };
+  });
 
   return {
     factDefinitions,

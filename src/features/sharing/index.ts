@@ -46,14 +46,17 @@ export {
 } from './links';
 
 export {
-  EMPTY_SHARE_STATE,
   clearSharePasscodeAction,
   createShareLinkAction,
   revokeShareLinkAction,
   submitSharePasscodeAction,
   updateShareLinkAction,
-  type ShareActionState,
 } from './actions';
+
+export {
+  EMPTY_SHARE_STATE,
+  type ShareActionState,
+} from './action-state';
 
 export {
   DisclosureFooter,

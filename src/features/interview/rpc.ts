@@ -8,6 +8,7 @@ import type {
   ErCommitTurnResult,
 } from '@/contracts/rpc';
 import type { AiCallTelemetry } from '@/lib/ai/runtime';
+import type { ConflictResolution } from '@/features/interview/conflict-model';
 
 /**
  * `supabase/migrations/0005_er_commit_turn_v2.sql` keeps the RPC signature
@@ -135,11 +136,6 @@ export async function appendAssistantQuestion(
 
   return data as unknown as AppendQuestionResult;
 }
-
-export type ConflictResolution =
-  | 'keep_current'
-  | 'accept_proposed'
-  | 'dismiss';
 
 export interface ResolveConflictResult {
   conflictId: string;

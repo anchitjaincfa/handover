@@ -14,10 +14,12 @@ import {
 } from '@/components/ui';
 
 import {
-  IDLE_ADVISOR_RESULT,
   connectAdvisor,
-  type AdvisorActionResult,
 } from './actions';
+import {
+  IDLE_ADVISOR_RESULT,
+  type AdvisorActionResult,
+} from './action-state';
 
 export function ConnectAdvisorForm({
   advisorOrgId,
