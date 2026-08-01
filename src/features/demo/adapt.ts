@@ -128,12 +128,26 @@ export function toDemoDashboardModel(
 
 function readScore(context: DemoContext): ReadinessScoreOutput | null {
   const direct = context.projection('score.readiness');
-  if (direct && Array.isArray(direct.pillars) && direct.pillars.length > 0) {
-    return direct;
-  }
-
   const summary = context.payload.score;
   const pillars = readPillars(context, summary?.pillars ?? []);
+
+  if (direct && Array.isArray(direct.pillars) && direct.pillars.length > 0) {
+    // Stored score runs intentionally keep only each pillar's headline
+    // fields. Traces need the metric rows and rationale from the individual
+    // pillar projections, so hydrate the headline with those audited results
+    // instead of trusting the narrower stored array to match the TS contract.
+    return {
+      ...direct,
+      pillars:
+        pillars.length > 0
+          ? pillars
+          : direct.pillars.map((pillar) => ({
+              ...pillar,
+              rationale: pillar.rationale ?? '',
+              metrics: Array.isArray(pillar.metrics) ? pillar.metrics : [],
+            })),
+    };
+  }
 
   if (!summary && pillars.length === 0) return null;
 
@@ -278,7 +292,11 @@ function toWorkItem(
     impactLow: item.impact_low,
     impactHigh: item.impact_high,
     dueDate: item.due_date,
-    updatedAt: item.updated_at,
+    // Older deployments of er_demo_read omitted audit timestamps. The field
+    // is not rendered on the dashboard card, so keep that payload readable
+    // while migration 0008 enriches it for activity and freshness panels.
+    updatedAt:
+      item.updated_at || item.completed_at || item.due_date || '',
     pillarKey: pillarByTitle.get(key) ?? null,
     href: null,
     trace: traceByTitle.get(key) ?? null,
@@ -378,6 +396,8 @@ function readActivity(context: DemoContext): DashboardActivityEntry[] {
   const payload = context.payload;
 
   for (const run of payload.valuations ?? []) {
+    if (!isTimestamp(run.created_at)) continue;
+
     entries.push({
       id: `valuation-${run.id}`,
       occurredAt: run.created_at,
@@ -389,6 +409,8 @@ function readActivity(context: DemoContext): DashboardActivityEntry[] {
   }
 
   for (const addback of (payload.addbacks ?? []).slice(0, 4)) {
+    if (!isTimestamp(addback.updated_at)) continue;
+
     entries.push({
       id: `addback-${addback.id}`,
       occurredAt: addback.updated_at,
@@ -400,6 +422,8 @@ function readActivity(context: DemoContext): DashboardActivityEntry[] {
   }
 
   for (const item of (payload.workItems ?? []).slice(0, 5)) {
+    if (!isTimestamp(item.created_at)) continue;
+
     entries.push({
       id: `work-${item.id}`,
       occurredAt: item.created_at,
@@ -411,10 +435,10 @@ function readActivity(context: DemoContext): DashboardActivityEntry[] {
   }
 
   const latestPeriod = [...(payload.financialPeriods ?? [])].sort((a, b) =>
-    b.period_end.localeCompare(a.period_end),
+    String(b.period_end ?? '').localeCompare(String(a.period_end ?? '')),
   )[0];
 
-  if (latestPeriod) {
+  if (latestPeriod && isTimestamp(latestPeriod.created_at)) {
     entries.push({
       id: `period-${latestPeriod.id}`,
       occurredAt: latestPeriod.created_at,
@@ -426,8 +450,14 @@ function readActivity(context: DemoContext): DashboardActivityEntry[] {
   }
 
   return entries
-    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+    .sort((a, b) =>
+      String(b.occurredAt ?? '').localeCompare(String(a.occurredAt ?? '')),
+    )
     .slice(0, 8);
+}
+
+function isTimestamp(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
 }
 
 function readFreshness(context: DemoContext): FreshnessSubject[] {
@@ -435,7 +465,7 @@ function readFreshness(context: DemoContext): FreshnessSubject[] {
   const subjects: FreshnessSubject[] = [];
 
   const latest = (values: readonly (string | null)[]) => {
-    const dates = values.filter((value): value is string => Boolean(value));
+    const dates = values.filter(isTimestamp);
     return dates.length > 0 ? dates.sort().at(-1)! : null;
   };
 
