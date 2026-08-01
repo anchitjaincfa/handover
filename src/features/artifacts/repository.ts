@@ -16,6 +16,7 @@ import type {
   DisclosureStage,
   SectionApprovalState,
 } from '@/contracts/domain';
+import type { Database, Json } from '@/contracts/database';
 import { createClient } from '@/lib/supabase/server';
 
 import { buildChangelog, diffSections } from './diff';
@@ -32,6 +33,18 @@ import type {
 } from './types';
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
+
+type SectionUpdate =
+  Database['public']['Tables']['er_artifact_section']['Update'];
+
+/**
+ * Provenance is a plain jsonb array. The generated `Json` type is structural,
+ * and our citation interface is not assignable to it without a round trip, so
+ * we do the round trip rather than reach for `any`.
+ */
+function toJson(value: readonly ProvenanceCitation[]): Json {
+  return JSON.parse(JSON.stringify(value)) as Json;
+}
 
 // ---------------------------------------------------------------------------
 // Row mapping
@@ -489,9 +502,7 @@ async function insertVersion(
         title: section.title,
         position: section.position,
         content_markdown: section.markdown,
-        provenance: JSON.parse(
-          JSON.stringify(section.provenance),
-        ) as unknown as never,
+        provenance: toJson(section.provenance),
         approval_state: section.approvalState,
       })),
     )
@@ -597,14 +608,14 @@ export async function saveSection(input: {
 }): Promise<ArtifactSectionRecord> {
   const supabase = await createClient();
 
-  const update: Record<string, unknown> = {
+  const update: SectionUpdate = {
     content_markdown: input.markdown,
     updated_at: new Date().toISOString(),
   };
 
   if (input.title) update.title = input.title;
   if (input.provenance) {
-    update.provenance = JSON.parse(JSON.stringify(input.provenance));
+    update.provenance = toJson(input.provenance);
   }
   if (input.resetApproval !== false) update.approval_state = 'draft';
 

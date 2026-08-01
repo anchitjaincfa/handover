@@ -1,0 +1,30 @@
+# Handover — https://handover.vercel.app
+#
+# The public marketing surface is indexable. Everything behind sign-in, every
+# share link, and every print route is not: those pages either require auth or
+# carry a business's confidential information behind a token, and neither
+# belongs in a search index.
+
+User-agent: *
+Allow: /
+Allow: /scorecard
+Allow: /pricing
+Allow: /demo
+Allow: /legal/
+
+Disallow: /dashboard
+Disallow: /intake
+Disallow: /interview
+Disallow: /analysis/
+Disallow: /financials
+Disallow: /artifacts
+Disallow: /work
+Disallow: /activity
+Disallow: /advisor
+Disallow: /settings/
+Disallow: /admin/
+Disallow: /share/
+Disallow: /print/
+Disallow: /invite/
+Disallow: /auth/
+Disallow: /api/

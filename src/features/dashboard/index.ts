@@ -59,6 +59,10 @@ export {
   TracedFigure,
 } from './components/trace';
 
+// The authenticated read path lives in `@/features/dashboard/server`. It is a
+// separate entry point on purpose: it imports `server-only`, and this barrel
+// has to stay safe to import from a Client Component.
+
 // Staleness, derived on read
 export {
   STALE_AFTER_DAYS,

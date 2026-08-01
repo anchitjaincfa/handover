@@ -1,10 +1,9 @@
 import 'server-only';
 
-import { cookies } from 'next/headers';
-
 import type { MemberRole, OrgKind } from '@/contracts/domain';
 import type { Json } from '@/contracts/database';
-import { createClient, getVerifiedClaims } from '@/lib/supabase/server';
+import { createClient } from '@/lib/supabase/server';
+import { requireOrgContext } from '@/features/org';
 
 import {
   isContributableDomain,
@@ -23,8 +22,11 @@ import {
  * `assertOwnerFinancialAccess` or `context.canSeeMoney`.
  */
 
-/** Cookie the org switcher is expected to set. Falls back gracefully. */
-export const ACTIVE_ORG_COOKIE = 'handover.org';
+/**
+ * Re-exported so this feature has one import surface. The cookie itself is
+ * owned by `@/features/org`; nothing here writes it.
+ */
+export { ACTIVE_ORG_COOKIE } from '@/features/org';
 
 export interface OrgSummary {
   id: string;
@@ -68,10 +70,12 @@ export type WorkspaceResolution =
   | { status: 'ok'; context: WorkspaceContext };
 
 interface ResolveOptions {
-  /** Explicit org, usually from a route param or `?org=`. */
+  /**
+   * Pin the result to one organization — a server action always passes the
+   * org id the form was rendered against, so a stale tab cannot write to
+   * whichever organization the cookie now points at.
+   */
   orgId?: string | null;
-  /** Prefer a membership of this kind when nothing else selects one. */
-  preferKind?: OrgKind;
 }
 
 function asRecord(value: Json | null | undefined): Record<string, unknown> {
@@ -193,32 +197,31 @@ export function readEmployeeScopes(
   return out;
 }
 
+/**
+ * Which organization is active, and what this seat may do inside it.
+ *
+ * Org selection is delegated to `requireOrgContext()` in `@/features/org` so
+ * the page and the surrounding shell can never disagree about which business
+ * is on screen. This function adds the two things that feature owns and the
+ * org feature does not: the employee's single-domain scope, and the money
+ * gate that scope implies.
+ */
 export async function resolveWorkspace(
   options: ResolveOptions = {},
 ): Promise<WorkspaceResolution> {
-  const claims = await getVerifiedClaims();
-  if (!claims?.sub) return { status: 'signed_out' };
+  const orgContext = await requireOrgContext();
 
-  const userId = String(claims.sub);
-  const email = typeof claims.email === 'string' ? claims.email : null;
+  const userId = orgContext.user.id;
+  const email = orgContext.user.email;
 
   const supabase = await createClient();
-
-  const { data: memberRows } = await supabase
-    .from('er_member')
-    .select('org_id, role, display_name')
-    .eq('user_id', userId);
-
-  if (!memberRows || memberRows.length === 0) {
-    return { status: 'no_membership' };
-  }
 
   const { data: orgRows } = await supabase
     .from('er_org')
     .select('id, slug, name, kind, is_demo, settings, updated_at')
     .in(
       'id',
-      memberRows.map((row) => row.org_id),
+      orgContext.memberships.map((membership) => membership.id),
     );
 
   const orgById = new Map<string, OrgSummary>();
@@ -235,42 +238,22 @@ export async function resolveWorkspace(
   }
 
   const memberships: MembershipSummary[] = [];
-  for (const row of memberRows) {
-    const org = orgById.get(row.org_id);
+  for (const membership of orgContext.memberships) {
+    const org = orgById.get(membership.id);
     if (!org) continue;
     memberships.push({
       org,
-      role: asMemberRole(row.role),
-      displayName: row.display_name,
+      role: asMemberRole(membership.role),
+      displayName: null,
     });
   }
 
-  memberships.sort((a, b) => a.org.name.localeCompare(b.org.name));
-
   if (memberships.length === 0) return { status: 'no_membership' };
 
-  const cookieStore = await cookies();
-  const cookieOrgId = cookieStore.get(ACTIVE_ORG_COOKIE)?.value ?? null;
+  const activeId = options.orgId ?? orgContext.org.id;
+  const selected = memberships.find((m) => m.org.id === activeId);
 
-  const requestedId = options.orgId ?? null;
-
-  let selected: MembershipSummary | undefined;
-
-  if (requestedId) {
-    // An explicit org is a hard requirement: never silently show another one.
-    selected = memberships.find((m) => m.org.id === requestedId);
-    if (!selected) return { status: 'not_found', memberships };
-  } else {
-    selected =
-      (cookieOrgId
-        ? memberships.find((m) => m.org.id === cookieOrgId)
-        : undefined) ??
-      (options.preferKind
-        ? memberships.find((m) => m.org.kind === options.preferKind)
-        : undefined) ??
-      memberships[0];
-  }
-
+  // An explicit org is a hard requirement: never silently show another one.
   if (!selected) {
     return { status: 'not_found', memberships };
   }

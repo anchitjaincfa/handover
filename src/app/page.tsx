@@ -37,7 +37,6 @@ import {
   PLANS,
   Section,
   SectionIntro,
-  benchmarkPeriodLine,
 } from '@/features/marketing';
 import {
   formatCompactMoney,
@@ -642,8 +641,8 @@ function Faq() {
           <p className="mt-4 text-2xs text-ink-faint">
             Market figures on this page are published third-party statistics,
             each shown with its source, the period it describes and the sample
-            size when the source states one. Last checked{' '}
-            {benchmarkPeriodLine(NEVER_SELL)}.
+            size when the source states one. Handover did not collect any of
+            them and does not blend them together.
           </p>
         </div>
       </div>

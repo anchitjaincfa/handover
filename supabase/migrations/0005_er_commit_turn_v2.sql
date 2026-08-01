@@ -431,8 +431,12 @@ drop policy if exists er_fact_dependency_insert on public.er_fact_dependency;
 drop policy if exists er_fact_dependency_update on public.er_fact_dependency;
 drop policy if exists er_fact_dependency_delete on public.er_fact_dependency;
 
-revoke insert, update, delete
-  on public.er_fact_dependency from authenticated;
+-- Exact parity with er_fact / er_observation / er_evidence / er_turn, which
+-- hold SELECT and nothing else. A plain "revoke insert, update, delete" would
+-- leave the TRUNCATE grant that Supabase's default privileges attached at
+-- create time, and TRUNCATE bypasses row level security.
+revoke all on public.er_fact_dependency from authenticated;
+grant select on public.er_fact_dependency to authenticated;
 revoke all on public.er_fact_dependency from anon;
 
 comment on table public.er_fact_dependency is

@@ -10,6 +10,7 @@ import {
 } from '@/features/interview/next-intent';
 import {
   DOMAIN_META,
+  INTERVIEW_CAPS,
   SCRIPTED_QUESTIONS,
   topicKeyForIntent,
 } from '@/features/interview/constants';
@@ -118,6 +119,19 @@ export function selectAndScript(
 
   if (!intent) intent = selectNextIntent(input);
 
+  // `er_question_ledger.times_asked` is capped at 2 in SQL, and the offer to
+  // change subject shares one intent key for the whole session. Once it has
+  // been made twice, force the selector past it by zeroing the clock that
+  // triggers it — otherwise `er_append_assistant_question` would start
+  // rejecting the question and the sitting would stall.
+  if (
+    intent.kind === 'offer_domain_switch' &&
+    (context.ledger.get('control.offer_domain_switch')?.timesAsked ?? 0) >=
+      INTERVIEW_CAPS.maxAsksPerIntent
+  ) {
+    intent = selectNextIntent({ ...input, turnsInCurrentDomain: 0 });
+  }
+
   return scriptSelected(context, intent, options.acknowledgement ?? null);
 }
 
@@ -130,10 +144,16 @@ function rebuildIntent(
   input: NextIntentInput,
   intentKey: string,
 ): NextIntent | null {
-  if (intentKey === 'control.complete' || intentKey === 'control.offer_domain_switch') {
-    // Control intents are cheap to re-derive; fall through to the selector so
-    // the reason and the suggested domain stay accurate.
-    return null;
+  if (
+    intentKey === 'control.complete' ||
+    intentKey === 'control.offer_domain_switch'
+  ) {
+    // Control intents carry a reason and a suggested domain that must stay
+    // accurate, so they are re-derived rather than reconstructed. Keep the
+    // result only if it still agrees with the committed key — otherwise the
+    // world moved on and a fresh selection is the honest answer.
+    const fresh = selectNextIntent(input);
+    return fresh.intentKey === intentKey ? fresh : null;
   }
 
   if (intentKey.startsWith('conflict.resolve.')) {
@@ -248,6 +268,18 @@ export function advanceCounters(
     nextIntent: NextIntent;
   },
 ): void {
+  // Answering a domain-switch offer restarts the six-turn clock, whichever way
+  // the owner answered it. Without this the selector would keep re-offering:
+  // `turnsInCurrentDomain` never falls on its own, and the frozen guard only
+  // suppresses a second offer on the SAME turn. The ledger's two-ask cap would
+  // then start rejecting the question outright.
+  if (input.answeredIntentKey === 'control.offer_domain_switch') {
+    metadata.turnsInCurrentDomain = 0;
+    metadata.offeredDomainSwitchAtTurn = input.turnCount;
+    metadata.lastIntentKey = input.answeredIntentKey;
+    return;
+  }
+
   if (input.answeredDomain) {
     metadata.domainTurnCounts[input.answeredDomain] =
       (metadata.domainTurnCounts[input.answeredDomain] ?? 0) + 1;

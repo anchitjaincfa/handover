@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cookies } from 'next/headers';
 import { cache } from 'react';
 
 import type {
@@ -11,6 +12,7 @@ import type {
 import type { FactValue } from '@/contracts/facts';
 import { env } from '@/config/env';
 import { createClient } from '@/lib/supabase/server';
+import { ACTIVE_ORG_COOKIE, canWriteRole } from '@/features/org';
 import {
   ARC_ORDER,
   DOMAIN_META,
@@ -19,6 +21,9 @@ import {
   topicKeyForIntent,
 } from '@/features/interview/constants';
 import { buildCoverage, estimateMinutesRemaining } from '@/features/interview/progress';
+import { ensureBusinessEntity } from '@/features/interview/entities';
+import { selectAndScript } from '@/features/interview/intent-context';
+import { acknowledgeAnswer } from '@/features/interview/scripted';
 import { appendSessionEvent, type Db } from '@/features/interview/rpc';
 import {
   displayFactValue,
@@ -32,11 +37,14 @@ import {
   type CapturedItemView,
   type ConflictCardView,
   type GapView,
+  type InterviewBundle,
   type InterviewMessageView,
   type InterviewSessionView,
+  type PendingQuestionView,
   type RequirementView,
   type SessionLifecycleAction,
   type SessionPhase,
+  type SessionSummaryView,
 } from '@/features/interview/types';
 
 // ---------------------------------------------------------------------------
@@ -54,9 +62,11 @@ export interface InterviewOrgContext {
 /**
  * Resolve the organization the current user is interviewing for.
  *
- * INTEGRATION: if the orgs feature later exports an active-org resolver from
- * `@/features/orgs`, replace the body of this function with a call to it. The
- * shape above is deliberately minimal so that swap is a one-line change.
+ * `@/features/org` owns `requireOrgContext`, but that redirects on failure,
+ * which is wrong inside a Route Handler. This returns `null` instead, and
+ * agrees with the orgs feature on which org is active by reading the same
+ * `handover.org` cookie. Membership is re-checked here every time, and RLS
+ * refuses anything this check would miss.
  */
 export const getInterviewOrg = cache(
   async (requestedOrgId?: string): Promise<InterviewOrgContext | null> => {
@@ -75,8 +85,14 @@ export const getInterviewOrg = cache(
 
     if (error || !memberships || memberships.length === 0) return null;
 
+    // `@/features/org` exports the cookie NAME but keeps its reader internal,
+    // so the cookie is read here rather than deep-importing that module.
+    const cookieStore = await cookies();
+    const cookieOrgId = cookieStore.get(ACTIVE_ORG_COOKIE)?.value ?? null;
+
     const chosen =
       memberships.find((row) => row.org_id === requestedOrgId) ??
+      memberships.find((row) => row.org_id === cookieOrgId) ??
       memberships[0];
 
     const { data: org } = await supabase
@@ -92,7 +108,7 @@ export const getInterviewOrg = cache(
       orgName: org.name,
       slug: org.slug,
       isDemo: org.is_demo,
-      canWrite: chosen.role === 'owner' || chosen.role === 'collaborator',
+      canWrite: canWriteRole(chosen.role),
     };
   },
 );
@@ -874,6 +890,106 @@ export function buildSessionSnapshot(context: SessionContext) {
       requirements,
       context.session.turnCount,
     ),
+  };
+}
+
+/**
+ * Everything the interview room renders, in one read.
+ *
+ * The pending question is recovered here: if the last committed turn nominated
+ * an intent but no assistant message followed it, the answer was saved and the
+ * question was lost. The room shows it again rather than silently stalling.
+ */
+export async function loadInterviewBundle(
+  db: Db,
+  org: InterviewOrgContext,
+  sessionId: string,
+): Promise<InterviewBundle | null> {
+  const context = await loadSessionContext(db, org, sessionId);
+  if (!context) return null;
+
+  const businessEntityId =
+    context.businessEntityId ??
+    (await ensureBusinessEntity(db, org.orgId, org.orgName));
+
+  const snapshot = buildSessionSnapshot(context);
+
+  const lastAssistant = [...context.messages]
+    .reverse()
+    .find((message) => message.role === 'assistant');
+
+  const lastUser = [...context.messages]
+    .reverse()
+    .find((message) => message.role === 'user');
+
+  const pendingIntentKey =
+    context.lastTurnIntentKey ?? context.session.metadata.pendingIntentKey;
+
+  // The question was delivered if an assistant message carries this intent
+  // key and it is the most recent assistant turn.
+  const delivered =
+    lastAssistant !== undefined &&
+    lastAssistant.intentKey === pendingIntentKey &&
+    (context.lastTurnCommittedAt === null ||
+      lastAssistant.createdAt >= context.lastTurnCommittedAt);
+
+  let pendingQuestion: PendingQuestionView | null = null;
+
+  if (context.session.metadata.phase !== SESSION_PHASE.COMPLETE) {
+    const selected = selectAndScript(context, businessEntityId, {
+      forceIntentKey: pendingIntentKey,
+      acknowledgement: delivered
+        ? null
+        : (acknowledgeAnswer(lastUser?.content ?? '') ?? null),
+    });
+
+    pendingQuestion = {
+      intentKey: selected.intent.intentKey,
+      text: delivered ? lastAssistant.content : selected.text,
+      domain: selected.domain,
+      arc: selected.arc,
+      buyerReason: selected.buyerReason,
+      recovered: !delivered && context.messages.length > 0,
+    };
+  }
+
+  return {
+    session: toSessionView(context.session),
+    businessName: org.orgName,
+    messages: context.messages,
+    requirements: snapshot.requirements,
+    coverage: snapshot.coverage,
+    conflicts: context.conflicts,
+    captured: context.captured,
+    gaps: snapshot.gaps,
+    pendingQuestion,
+    estimatedMinutesRemaining: snapshot.estimatedMinutesRemaining,
+    aiEnabled: env.AI_ENABLED,
+  };
+}
+
+/** The completion summary shown when a sitting ends. */
+export function buildSessionSummary(
+  context: SessionContext,
+): SessionSummaryView {
+  const snapshot = buildSessionSnapshot(context);
+
+  const domainsTouched = Object.entries(
+    context.session.metadata.domainTurnCounts,
+  )
+    .filter(([, turns]) => turns > 0)
+    .map(([domain]) => domain);
+
+  return {
+    turnsTaken: context.session.turnCount,
+    minutesElapsed: Math.round(context.session.metadata.elapsedSeconds / 60),
+    factsCaptured: context.captured.length,
+    requirementsClosed: snapshot.coverage.satisfied + snapshot.coverage.partial,
+    gapsRecorded: snapshot.gaps.length,
+    openConflicts: context.conflicts.length,
+    domainsTouched,
+    captured: context.captured,
+    gaps: snapshot.gaps,
   };
 }
 

@@ -1,7 +1,11 @@
 import 'server-only';
 
+import { env } from '@/config/env';
 import { createClient } from '@/lib/supabase/server';
 import type { ErDemoReadResult } from '@/contracts/rpc';
+
+/** The seeded demonstration organization. Defaults to `cascade-pest-control`. */
+export const DEMO_ORG_SLUG = env.DEMO_ORG_SLUG;
 
 /**
  * The only way the public demo reads anything.

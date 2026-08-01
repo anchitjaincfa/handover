@@ -2,10 +2,42 @@ import 'server-only';
 
 import type { createClient } from '@/lib/supabase/server';
 import type {
+  CommitFact,
   ErCommitTurnArgs,
   ErCommitTurnResult,
 } from '@/contracts/rpc';
 import type { AiCallTelemetry } from '@/lib/ai/runtime';
+
+/**
+ * `supabase/migrations/0005_er_commit_turn_v2.sql` keeps the RPC signature
+ * identical and adds four optional keys to each element of `p_facts`.
+ * `src/contracts/rpc.ts` is frozen and predates 0005, so the extra keys are
+ * declared here instead of being invented at the call site.
+ *
+ *   period_key     part of `er_fact_one_current_uq`; 'current' for
+ *                  point-in-time facts, '2025-03' / 'fy2025' for time series.
+ *   is_unknown     "the owner does not know" is a real answer, not a blank.
+ *   unknown_reason required whenever `is_unknown` is true; the value must be
+ *                  absent, and vice versa.
+ *   derived_from   provenance edges into `er_fact_dependency`.
+ */
+export interface FactDependencyRef {
+  source_fact_id: string;
+  relation?: 'input' | 'component' | 'corroborates' | 'overrides';
+  note?: string;
+}
+
+export interface CommitFactV2 extends Omit<CommitFact, 'value'> {
+  value?: CommitFact['value'];
+  period_key?: string;
+  is_unknown?: boolean;
+  unknown_reason?: string | null;
+  derived_from?: Array<string | FactDependencyRef>;
+}
+
+export type CommitTurnArgsV2 = Omit<ErCommitTurnArgs, 'p_facts'> & {
+  p_facts: CommitFactV2[];
+};
 
 export type Db = Awaited<ReturnType<typeof createClient>>;
 
@@ -39,6 +71,46 @@ async function callUntypedRpc<T>(
   }
 
   return data as T;
+}
+
+/**
+ * Columns added by migrations 0003 and 0005 — `er_fact_definition.buyer_reason`
+ * and `.subject_entity_kind`, `er_coverage_requirement.label`,
+ * `.required_fact_keys` and `.applicability_rule`, `er_fact.period_key`,
+ * `.is_unknown` and `.unknown_reason` — are absent from the frozen generated
+ * `Database` type, so selecting them resolves to `SelectQueryError`.
+ *
+ * why: this is a read-only, RLS-respecting escape hatch for exactly those
+ * columns. Every call site declares the row shape it expects. Delete it once
+ * `src/contracts/database.ts` is regenerated against 0005.
+ */
+export interface LooseFilter
+  extends PromiseLike<{
+    data: unknown[] | null;
+    error: { message: string } | null;
+  }> {
+  eq(column: string, value: unknown): LooseFilter;
+  in(column: string, values: readonly unknown[]): LooseFilter;
+  gte(column: string, value: unknown): LooseFilter;
+  order(column: string, options?: { ascending?: boolean }): LooseFilter;
+  limit(count: number): LooseFilter;
+}
+
+export function looseFrom(
+  db: Db,
+  table: string,
+): { select(columns: string): LooseFilter } {
+  return db.from(table as never) as unknown as {
+    select(columns: string): LooseFilter;
+  };
+}
+
+export async function looseRows<T>(query: LooseFilter): Promise<T[]> {
+  const { data, error } = await query;
+
+  if (error) throw new Error(error.message);
+
+  return (data ?? []) as T[];
 }
 
 export class RpcError extends Error {
@@ -79,7 +151,7 @@ export function isTurnCapError(error: unknown): boolean {
 /** The ONLY path that writes canonical facts. */
 export async function commitTurn(
   db: Db,
-  args: ErCommitTurnArgs,
+  args: CommitTurnArgsV2,
 ): Promise<ErCommitTurnResult> {
   const { data, error } = await db.rpc('er_commit_turn', {
     p_org_id: args.p_org_id,

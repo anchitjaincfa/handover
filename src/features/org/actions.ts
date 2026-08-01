@@ -355,13 +355,15 @@ export async function revokeInviteAction(
   }
 
   const supabase = await createClient();
-  const { error, count } = await supabase
+  const { data, error } = await supabase
     .from('er_invite')
     .update({ status: 'revoked' })
     .eq('id', parsed.data.inviteId)
     .eq('org_id', parsed.data.orgId)
     .eq('status', 'pending')
-    .select('id', { count: 'exact', head: true });
+    .select('id');
+
+  const count = data?.length ?? 0;
 
   if (error) {
     return actionError(
@@ -369,7 +371,7 @@ export async function revokeInviteAction(
     );
   }
 
-  if ((count ?? 0) === 0) {
+  if (count === 0) {
     return actionError(
       'That invitation is no longer pending. It may already have been accepted or withdrawn.',
     );

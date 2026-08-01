@@ -309,9 +309,9 @@ function MetricRow({
           {metric.metricKey}
         </span>
         {metric.factIds.length > 0 ? (
-          <span className="mt-1.5 block">
+          <div className="mt-1.5">
             <TraceDisclosure record={trace} />
-          </span>
+          </div>
         ) : null}
       </ThRow>
 

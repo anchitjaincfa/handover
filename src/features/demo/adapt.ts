@@ -43,7 +43,7 @@ import { formatMoney, formatNumber, formatPct } from '@/lib/format';
 
 import { buildDemoContext, factGrade, type DemoContext } from './context';
 import { ARC_DOMAINS, DOMAIN_LABEL, domainForFactKey } from './domains';
-import { quoteForFactKey } from './quotes';
+import { demoQuote } from './quotes';
 
 export const DEMO_LINKS = {
   pillarBase: '/demo/pillars',
@@ -645,7 +645,7 @@ function valuationTrace(
       low !== null && high !== null
         ? `${formatMoney(low)} – ${formatMoney(high)}`
         : 'Not established',
-    method: `A multiple range for this size and segment applied to normalized earnings of ${formatMoney(valuation.normalizedEarnings)}${sde ? `, after removing ${formatMoney(sde.proposedAddbacks - sde.advisorAcceptedAddbacks)} of add-backs that would not survive review` : ''}.`,
+    method: `A multiple range for this size and segment applied to normalized earnings of ${formatMoney(valuation.normalizedEarnings)}${sde ? `. The owner presented ${formatMoney(sde.proposedAddbacks)} of add-backs; ${formatMoney(sde.advisorAcceptedAddbacks)} of them survived review, and only those are in the earnings figure` : ''}.`,
     projection: { key: 'valuation.range', version: 1 },
     index: context.traceIndex,
     missing: context.projectionMissing('valuation.range'),

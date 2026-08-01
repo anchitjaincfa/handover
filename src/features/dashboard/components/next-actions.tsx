@@ -98,12 +98,12 @@ export function NextActions({
                     </span>
                   ) : null}
                   {item.trace ? (
-                    <span className="mt-1.5 block">
+                    <div className="mt-1.5">
                       <TraceDisclosure
                         record={item.trace}
                         label="Why this is on the list"
                       />
-                    </span>
+                    </div>
                   ) : null}
                 </ThRow>
 

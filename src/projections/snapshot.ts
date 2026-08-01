@@ -230,6 +230,14 @@ export interface AnalysisSnapshot extends FactSnapshot {
   readonly businessEntityId: string | null;
   /** The entity id of the departing owner, when one has been identified. */
   readonly ownerEntityId: string | null;
+  /**
+   * Look a fact up by id. Projections report the fact ids behind every
+   * number; this is how the interface turns one of those ids back into an
+   * evidence grade and a date without a second database round trip.
+   */
+  factById(factId: string): SnapshotFact | undefined;
+  /** Every current fact, for the rare consumer that needs the whole set. */
+  allFacts(): readonly SnapshotFact[];
 }
 
 export interface SnapshotLedger {
@@ -378,6 +386,8 @@ export function createFactSnapshot(
   const one = (entityId: string, key: string): SnapshotFact | undefined =>
     byEntityAndKey.get(`${entityId} ${key}`)?.[0];
 
+  const byId = new Map(facts.map((fact) => [fact.id, fact]));
+
   const resolvedLedger: SnapshotLedger = {
     ...EMPTY_LEDGER,
     ...input.ledger,
@@ -396,6 +406,9 @@ export function createFactSnapshot(
 
     ...resolvedLedger,
     businessEntityId,
+
+    factById: (factId) => byId.get(factId),
+    allFacts: () => facts,
 
     entity: (entityId) => entityById.get(entityId),
 
