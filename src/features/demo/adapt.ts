@@ -128,12 +128,26 @@ export function toDemoDashboardModel(
 
 function readScore(context: DemoContext): ReadinessScoreOutput | null {
   const direct = context.projection('score.readiness');
-  if (direct && Array.isArray(direct.pillars) && direct.pillars.length > 0) {
-    return direct;
-  }
-
   const summary = context.payload.score;
   const pillars = readPillars(context, summary?.pillars ?? []);
+
+  if (direct && Array.isArray(direct.pillars) && direct.pillars.length > 0) {
+    // Stored score runs intentionally keep only each pillar's headline
+    // fields. Traces need the metric rows and rationale from the individual
+    // pillar projections, so hydrate the headline with those audited results
+    // instead of trusting the narrower stored array to match the TS contract.
+    return {
+      ...direct,
+      pillars:
+        pillars.length > 0
+          ? pillars
+          : direct.pillars.map((pillar) => ({
+              ...pillar,
+              rationale: pillar.rationale ?? '',
+              metrics: Array.isArray(pillar.metrics) ? pillar.metrics : [],
+            })),
+    };
+  }
 
   if (!summary && pillars.length === 0) return null;
 
