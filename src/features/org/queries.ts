@@ -12,7 +12,11 @@ import {
 } from '@/contracts/domain';
 import { createClient } from '@/lib/supabase/server';
 
-import { requireAuthenticatedUser } from '@/features/auth/session';
+import {
+  getAuthenticatedUser,
+  requireAuthenticatedUser,
+  type AuthenticatedUser,
+} from '@/features/auth';
 
 import { readActiveOrgCookie } from './cookie';
 import { canWriteRole, isAdminRole } from './roles';
@@ -105,15 +109,12 @@ export async function hasBusinessProfile(
  * organization to the create-an-organization screen. Both destinations sit
  * outside the authenticated route group, so neither can loop.
  */
-export async function requireOrgContext(
-  returnTo?: string,
-): Promise<OrgContext> {
-  const user = await requireAuthenticatedUser(returnTo);
+async function buildOrgContext(
+  user: AuthenticatedUser,
+): Promise<OrgContext | null> {
   const memberships = await listMemberships(user.id);
 
-  if (memberships.length === 0) {
-    redirect('/onboarding');
-  }
+  if (memberships.length === 0) return null;
 
   const preferredId = await readActiveOrgCookie();
   const org =
@@ -133,6 +134,34 @@ export async function requireOrgContext(
     isAdmin: isAdminRole(org.role),
     hasBusinessProfile: await hasBusinessProfile(org),
   };
+}
+
+/**
+ * Resolve the signed-in person's active organization without redirecting.
+ *
+ * The `handover.org` cookie is only a preference. The selected id must still
+ * appear in the caller's RLS-protected membership list; a stale or forged
+ * value falls back to their newest membership. Public print routes use this
+ * optional form so they can render their own signed-out state.
+ */
+export async function getOrgContext(): Promise<OrgContext | null> {
+  const user = await getAuthenticatedUser();
+  if (!user) return null;
+
+  return buildOrgContext(user);
+}
+
+export async function requireOrgContext(
+  returnTo?: string,
+): Promise<OrgContext> {
+  const user = await requireAuthenticatedUser(returnTo);
+  const context = await buildOrgContext(user);
+
+  if (!context) {
+    redirect('/onboarding');
+  }
+
+  return context;
 }
 
 export async function listMembers(

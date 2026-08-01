@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 
 import {
   Card,
@@ -12,7 +11,7 @@ import {
 } from '@/components/ui';
 import { DashboardView } from '@/features/dashboard';
 import { readDashboard } from '@/features/dashboard/server';
-import { getVerifiedClaims } from '@/lib/supabase/server';
+import { requireOrgContext } from '@/features/org';
 
 export const metadata: Metadata = {
   title: 'Dashboard',
@@ -31,13 +30,8 @@ export const metadata: Metadata = {
  * org gets the full page.
  */
 export default async function DashboardPage() {
-  const claims = await getVerifiedClaims();
-
-  if (!claims || typeof claims.sub !== 'string') {
-    redirect('/login');
-  }
-
-  const { model, noOrganization } = await readDashboard(claims.sub);
+  const context = await requireOrgContext('/dashboard');
+  const { model, noOrganization } = await readDashboard(context.org.id);
 
   if (noOrganization || !model) {
     return (

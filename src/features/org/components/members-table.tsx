@@ -161,7 +161,11 @@ function MemberRow({
                 defaultValue={member.role}
                 options={ROLE_ORDER.map((role: MemberRole) => ({
                   value: role,
-                  label: ROLE_DESCRIPTORS[role].label,
+                  label:
+                    role === 'employee'
+                      ? 'Employee (access paused)'
+                      : ROLE_DESCRIPTORS[role].label,
+                  disabled: role === 'employee',
                 }))}
                 className="w-36"
               />

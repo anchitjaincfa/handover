@@ -1,6 +1,9 @@
-// GENERATED FILE — do not edit by hand.
-// Source: supabase gen types typescript (project lhpwdandqrebncxablhe), 2026-08-01.
-// Regenerate with the Supabase CLI/MCP after any migration. Frozen for workers.
+// GENERATED FILE - do not edit by hand.
+// Source: Supabase generate_typescript_types (project lhpwdandqrebncxablhe),
+// regenerated 2026-08-01 against the live schema through migration 0006.
+// Filtered to the er_* tables and functions that belong to Handover; the
+// shared Supabase project also hosts unrelated tables from other projects.
+// Regenerate with the Supabase CLI/MCP after any migration. Do not hand-edit.
 
 export type Json =
   | string
@@ -18,30 +21,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      claw_waitlist: {
-        Row: {
-          created_at: string
-          email: string
-          id: number
-          source: string | null
-          user_agent: string | null
-        }
-        Insert: {
-          created_at?: string
-          email: string
-          id?: never
-          source?: string | null
-          user_agent?: string | null
-        }
-        Update: {
-          created_at?: string
-          email?: string
-          id?: never
-          source?: string | null
-          user_agent?: string | null
-        }
-        Relationships: []
-      }
       er_addback: {
         Row: {
           advisor_amount: number | null
@@ -542,42 +521,63 @@ export type Database = {
       er_coverage_requirement: {
         Row: {
           active: boolean
+          applicability_rule: Json
           arc: string
+          buyer_reason: string | null
           created_at: string
+          deprecated_at: string | null
           domain: string
           entity_type: string
           fact_definition_id: string
           id: string
           importance: number
           intent_key: string
+          label: string
           minimum_evidence_grade: string
           question_prompt: string
+          required_fact_keys: string[]
+          superseded_by: string | null
+          taxonomy_version: string
         }
         Insert: {
           active?: boolean
+          applicability_rule?: Json
           arc: string
+          buyer_reason?: string | null
           created_at?: string
+          deprecated_at?: string | null
           domain: string
           entity_type?: string
           fact_definition_id: string
           id?: string
           importance?: number
           intent_key: string
+          label: string
           minimum_evidence_grade?: string
           question_prompt: string
+          required_fact_keys?: string[]
+          superseded_by?: string | null
+          taxonomy_version?: string
         }
         Update: {
           active?: boolean
+          applicability_rule?: Json
           arc?: string
+          buyer_reason?: string | null
           created_at?: string
+          deprecated_at?: string | null
           domain?: string
           entity_type?: string
           fact_definition_id?: string
           id?: string
           importance?: number
           intent_key?: string
+          label?: string
           minimum_evidence_grade?: string
           question_prompt?: string
+          required_fact_keys?: string[]
+          superseded_by?: string | null
+          taxonomy_version?: string
         }
         Relationships: [
           {
@@ -882,10 +882,13 @@ export type Database = {
           evidence_grade: string
           fact_definition_id: string
           id: string
+          is_unknown: boolean
           org_id: string
+          period_key: string
           status: string
           superseded_at: string | null
-          value: Json
+          unknown_reason: string | null
+          value: Json | null
         }
         Insert: {
           as_of_date?: string | null
@@ -898,10 +901,13 @@ export type Database = {
           evidence_grade: string
           fact_definition_id: string
           id?: string
+          is_unknown?: boolean
           org_id: string
+          period_key?: string
           status?: string
           superseded_at?: string | null
-          value: Json
+          unknown_reason?: string | null
+          value?: Json | null
         }
         Update: {
           as_of_date?: string | null
@@ -914,10 +920,13 @@ export type Database = {
           evidence_grade?: string
           fact_definition_id?: string
           id?: string
+          is_unknown?: boolean
           org_id?: string
+          period_key?: string
           status?: string
           superseded_at?: string | null
-          value?: Json
+          unknown_reason?: string | null
+          value?: Json | null
         }
         Relationships: [
           {
@@ -953,8 +962,11 @@ export type Database = {
       er_fact_definition: {
         Row: {
           active: boolean
+          buyer_reason: string | null
+          cardinality: string
           created_at: string
           data_type: string
+          deprecated_at: string | null
           description: string | null
           domain: string
           enum_values: Json | null
@@ -964,13 +976,19 @@ export type Database = {
           metadata: Json
           score_eligible: boolean
           sensitivity: string
+          subject_entity_kind: string | null
+          superseded_by: string | null
+          taxonomy_version: string
           unit: string | null
           version: number
         }
         Insert: {
           active?: boolean
+          buyer_reason?: string | null
+          cardinality?: string
           created_at?: string
           data_type: string
+          deprecated_at?: string | null
           description?: string | null
           domain: string
           enum_values?: Json | null
@@ -980,13 +998,19 @@ export type Database = {
           metadata?: Json
           score_eligible?: boolean
           sensitivity?: string
+          subject_entity_kind?: string | null
+          superseded_by?: string | null
+          taxonomy_version?: string
           unit?: string | null
           version?: number
         }
         Update: {
           active?: boolean
+          buyer_reason?: string | null
+          cardinality?: string
           created_at?: string
           data_type?: string
+          deprecated_at?: string | null
           description?: string | null
           domain?: string
           enum_values?: Json | null
@@ -996,10 +1020,116 @@ export type Database = {
           metadata?: Json
           score_eligible?: boolean
           sensitivity?: string
+          subject_entity_kind?: string | null
+          superseded_by?: string | null
+          taxonomy_version?: string
           unit?: string | null
           version?: number
         }
         Relationships: []
+      }
+      er_fact_dependency: {
+        Row: {
+          created_at: string
+          fact_id: string
+          id: string
+          note: string | null
+          org_id: string
+          relation: string
+          source_fact_id: string
+        }
+        Insert: {
+          created_at?: string
+          fact_id: string
+          id?: string
+          note?: string | null
+          org_id: string
+          relation?: string
+          source_fact_id: string
+        }
+        Update: {
+          created_at?: string
+          fact_id?: string
+          id?: string
+          note?: string | null
+          org_id?: string
+          relation?: string
+          source_fact_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "er_fact_dependency_org_id_fact_id_fkey"
+            columns: ["org_id", "fact_id"]
+            isOneToOne: false
+            referencedRelation: "er_fact"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "er_fact_dependency_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "er_org"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "er_fact_dependency_org_id_source_fact_id_fkey"
+            columns: ["org_id", "source_fact_id"]
+            isOneToOne: false
+            referencedRelation: "er_fact"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      er_financial_line: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          id: string
+          label: string
+          line_key: string
+          org_id: string
+          period_id: string
+          sort_order: number
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          id?: string
+          label: string
+          line_key: string
+          org_id: string
+          period_id: string
+          sort_order?: number
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          id?: string
+          label?: string
+          line_key?: string
+          org_id?: string
+          period_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "er_financial_line_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "er_org"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "er_financial_line_org_id_period_id_fkey"
+            columns: ["org_id", "period_id"]
+            isOneToOne: false
+            referencedRelation: "er_financial_period"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
       }
       er_financial_period: {
         Row: {
@@ -1678,6 +1808,7 @@ export type Database = {
         Row: {
           accessed_at: string
           accessed_by: string | null
+          denial_reason: string | null
           id: string
           ip_address: string | null
           org_id: string
@@ -1689,6 +1820,7 @@ export type Database = {
         Insert: {
           accessed_at?: string
           accessed_by?: string | null
+          denial_reason?: string | null
           id?: string
           ip_address?: string | null
           org_id: string
@@ -1700,6 +1832,7 @@ export type Database = {
         Update: {
           accessed_at?: string
           accessed_by?: string | null
+          denial_reason?: string | null
           id?: string
           ip_address?: string | null
           org_id?: string
@@ -1734,8 +1867,11 @@ export type Database = {
           created_by: string | null
           disclosure_stage: string
           expires_at: string
+          failed_attempt_count: number
           id: string
           label: string | null
+          last_failed_at: string | null
+          locked_until: string | null
           max_accesses: number | null
           org_id: string
           passcode_hash: string | null
@@ -1751,8 +1887,11 @@ export type Database = {
           created_by?: string | null
           disclosure_stage: string
           expires_at: string
+          failed_attempt_count?: number
           id?: string
           label?: string | null
+          last_failed_at?: string | null
+          locked_until?: string | null
           max_accesses?: number | null
           org_id: string
           passcode_hash?: string | null
@@ -1768,8 +1907,11 @@ export type Database = {
           created_by?: string | null
           disclosure_stage?: string
           expires_at?: string
+          failed_attempt_count?: number
           id?: string
           label?: string | null
+          last_failed_at?: string | null
+          locked_until?: string | null
           max_accesses?: number | null
           org_id?: string
           passcode_hash?: string | null
@@ -2062,96 +2204,33 @@ export type Database = {
           },
         ]
       }
-      posts: {
-        Row: {
-          body_markdown: string
-          cover_image_url: string | null
-          created_at: string
-          excerpt: string | null
-          id: string
-          published: boolean
-          published_at: string | null
-          slug: string
-          title: string
-          updated_at: string
-        }
-        Insert: {
-          body_markdown?: string
-          cover_image_url?: string | null
-          created_at?: string
-          excerpt?: string | null
-          id?: string
-          published?: boolean
-          published_at?: string | null
-          slug: string
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          body_markdown?: string
-          cover_image_url?: string | null
-          created_at?: string
-          excerpt?: string | null
-          id?: string
-          published?: boolean
-          published_at?: string | null
-          slug?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      satsurance_waitlist: {
-        Row: {
-          created_at: string
-          email: string
-          id: number
-          source: string | null
-          user_agent: string | null
-        }
-        Insert: {
-          created_at?: string
-          email: string
-          id?: never
-          source?: string | null
-          user_agent?: string | null
-        }
-        Update: {
-          created_at?: string
-          email?: string
-          id?: never
-          source?: string | null
-          user_agent?: string | null
-        }
-        Relationships: []
-      }
-      subscribers: {
-        Row: {
-          created_at: string
-          email: string
-          id: string
-          source: string
-        }
-        Insert: {
-          created_at?: string
-          email: string
-          id?: string
-          source?: string
-        }
-        Update: {
-          created_at?: string
-          email?: string
-          id?: string
-          source?: string
-        }
-        Relationships: []
-      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       er_accept_invite: { Args: { p_token: string }; Returns: string }
+      er_append_assistant_question: {
+        Args: {
+          p_client_message_id: string
+          p_content: string
+          p_intent_key: string
+          p_metadata?: Json
+          p_org_id: string
+          p_session_id: string
+        }
+        Returns: Json
+      }
+      er_append_event: {
+        Args: {
+          p_event_type: string
+          p_org_id: string
+          p_payload?: Json
+          p_subject_id?: string
+          p_subject_type?: string
+        }
+        Returns: string
+      }
       er_can_read_org: { Args: { p_org_id: string }; Returns: boolean }
       er_can_write_org: { Args: { p_org_id: string }; Returns: boolean }
       er_commit_turn: {
@@ -2200,8 +2279,43 @@ export type Database = {
         Args: { p_type: string; p_value: Json }
         Returns: boolean
       }
+      er_record_ai_call: {
+        Args: {
+          p_cost_usd: number
+          p_error_code?: string
+          p_input_tokens: number
+          p_latency_ms: number
+          p_model: string
+          p_org_id: string
+          p_output_tokens: number
+          p_provider: string
+          p_purpose: string
+          p_request_id: string
+          p_session_id: string
+          p_status: string
+        }
+        Returns: string
+      }
+      er_resolve_conflict: {
+        Args: { p_conflict_id: string; p_org_id: string; p_resolution: string }
+        Returns: Json
+      }
+      er_revoke_invite: {
+        Args: { p_invite_id: string; p_org_id: string }
+        Returns: Json
+      }
       er_share_link_read: {
         Args: { p_passcode?: string; p_request_path?: string; p_token: string }
+        Returns: Json
+      }
+      er_store_analysis_bundle: {
+        Args: {
+          p_org_id: string
+          p_pillars: Json
+          p_projections: Json
+          p_score: Json
+          p_snapshot: Json
+        }
         Returns: Json
       }
     }

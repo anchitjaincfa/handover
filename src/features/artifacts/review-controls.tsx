@@ -14,10 +14,10 @@ import type { ArtifactReviewState } from '@/contracts/domain';
 import { Alert, Badge, Button, cx } from '@/components/ui';
 
 import {
-  EMPTY_ARTIFACT_STATE,
   createVersionAction,
   setReviewStateAction,
 } from './actions';
+import { EMPTY_ARTIFACT_STATE } from './action-state';
 import {
   REVIEW_ORDER,
   REVIEW_STATE_DESCRIPTION,

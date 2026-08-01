@@ -6,7 +6,7 @@ import {
   Stack,
 } from '@/components/ui';
 import { formatPct } from '@/lib/format';
-import { ARC_META, type CoverageSnapshot } from '@/features/interview';
+import { ARC_META, type CoverageSnapshot } from '@/features/interview/client';
 
 interface AgendaPanelProps {
   coverage: CoverageSnapshot;

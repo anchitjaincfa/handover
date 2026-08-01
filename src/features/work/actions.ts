@@ -13,17 +13,8 @@ import {
   type WorkspaceContext,
 } from '@/features/collaboration';
 
+import type { WorkActionResult } from './action-state';
 import { DATA_ROOM_BY_KEY } from './data-room-catalog';
-
-export interface WorkActionResult {
-  ok: boolean;
-  message: string | null;
-}
-
-export const IDLE_WORK_RESULT: WorkActionResult = {
-  ok: false,
-  message: null,
-};
 
 const statusSchema = z.enum([
   'open',

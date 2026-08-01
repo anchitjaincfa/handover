@@ -12,13 +12,15 @@ import {
   Textarea,
 } from '@/components/ui';
 import { WORK_ITEM_TYPE } from '@/contracts/domain';
-import type { OrgPerson } from '@/features/collaboration';
+import type { OrgPerson } from '@/features/collaboration/client';
 
 import {
-  IDLE_WORK_RESULT,
   createWorkItem,
-  type WorkActionResult,
 } from './actions';
+import {
+  IDLE_WORK_RESULT,
+  type WorkActionResult,
+} from './action-state';
 import {
   EFFORT_LABEL,
   HORIZON_LABEL,

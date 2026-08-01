@@ -1,11 +1,9 @@
 import 'server-only';
 
 import type { FactValue } from '@/contracts/facts';
-import {
-  resolveConflict,
-  type ConflictResolution,
-  type Db,
-} from '@/features/interview/rpc';
+import { refreshAnalysisAfterCanonicalWrite } from '@/features/analysis/server';
+import type { ConflictResolution } from '@/features/interview/conflict-model';
+import { resolveConflict, type Db } from '@/features/interview/rpc';
 import {
   displayFactValue,
   factLabel,
@@ -135,13 +133,12 @@ export async function applyConflictResolution(
     resolution: input.resolution,
   });
 
+  // Accepting either answer may replace the canonical fact. The resolution
+  // itself is already committed and must stay successful if analysis lags.
+  await refreshAnalysisAfterCanonicalWrite(
+    input.orgId,
+    'conflict_resolution',
+  );
+
   return { conflictId: result.conflictId, factId: result.factId };
 }
-
-export const CONFLICT_RESOLUTION_LABEL: Record<ConflictResolution, string> = {
-  keep_current: 'The first answer is right',
-  accept_proposed: 'The new answer is right',
-  dismiss: 'These are two different things',
-};
-
-export type { ConflictResolution };

@@ -1,29 +1,9 @@
 import 'server-only';
 
 import type { EvidenceGrade } from '@/contracts/domain';
-import type { FactValue } from '@/contracts/facts';
 import { REFRESH_INTENT_KEYS } from '@/features/interview/constants';
-import { looseFrom, looseRows, type Db } from '@/features/interview/rpc';
-
-interface CurrentFactRow {
-  id: string;
-  entity_id: string;
-  fact_definition_id: string;
-  value: FactValue;
-  evidence_grade: string;
-  created_at: string;
-  period_key: string | null;
-  is_unknown: boolean;
-  unknown_reason: string | null;
-}
-
-interface SupersededFactRow {
-  entity_id: string;
-  fact_definition_id: string;
-  value: FactValue;
-  superseded_at: string | null;
-  period_key: string | null;
-}
+import type { FactValue } from '@/contracts/facts';
+import type { Db } from '@/features/interview/rpc';
 import {
   displayFactValue,
   factLabel,
@@ -61,26 +41,24 @@ export async function buildRefreshChangelog(
   const taxonomy = await loadTaxonomy();
 
   const [currentFacts, supersededFacts, statesResult] = await Promise.all([
-    looseRows<CurrentFactRow>(
-      looseFrom(db, 'er_fact')
-        .select(
-          'id,entity_id,fact_definition_id,value,evidence_grade,created_at,period_key,is_unknown,unknown_reason',
-        )
-        .eq('org_id', input.orgId)
-        .eq('status', 'current')
-        .gte('created_at', input.since)
-        .order('created_at', { ascending: true })
-        .limit(300),
-    ),
-    looseRows<SupersededFactRow>(
-      looseFrom(db, 'er_fact')
-        .select('entity_id,fact_definition_id,value,superseded_at,period_key')
-        .eq('org_id', input.orgId)
-        .eq('status', 'superseded')
-        .gte('superseded_at', input.since)
-        .order('superseded_at', { ascending: true })
-        .limit(300),
-    ),
+    db
+      .from('er_fact')
+      .select(
+        'id,entity_id,fact_definition_id,value,evidence_grade,created_at,period_key,is_unknown,unknown_reason',
+      )
+      .eq('org_id', input.orgId)
+      .eq('status', 'current')
+      .gte('created_at', input.since)
+      .order('created_at', { ascending: true })
+      .limit(300),
+    db
+      .from('er_fact')
+      .select('entity_id,fact_definition_id,value,superseded_at,period_key')
+      .eq('org_id', input.orgId)
+      .eq('status', 'superseded')
+      .gte('superseded_at', input.since)
+      .order('superseded_at', { ascending: true })
+      .limit(300),
     db
       .from('er_requirement_state')
       .select('requirement_id,status,notes,updated_at')
@@ -88,9 +66,13 @@ export async function buildRefreshChangelog(
       .eq('session_id', input.sessionId),
   ]);
 
+  if (currentFacts.error) throw new Error(currentFacts.error.message);
+  if (supersededFacts.error) throw new Error(supersededFacts.error.message);
   if (statesResult.error) throw new Error(statesResult.error.message);
 
-  const entityIds = [...new Set(currentFacts.map((row) => row.entity_id))];
+  const currentFactRows = currentFacts.data ?? [];
+  const supersededFactRows = supersededFacts.data ?? [];
+  const entityIds = [...new Set(currentFactRows.map((row) => row.entity_id))];
 
   const entityNames = new Map<string, string>();
 
@@ -106,7 +88,7 @@ export async function buildRefreshChangelog(
 
   const previousByKey = new Map<string, FactValue>();
 
-  for (const row of supersededFacts) {
+  for (const row of supersededFactRows) {
     previousByKey.set(
       `${row.entity_id}:${row.fact_definition_id}:${row.period_key ?? 'current'}`,
       row.value as FactValue,
@@ -116,7 +98,7 @@ export async function buildRefreshChangelog(
   const changes: RefreshChangeEntry[] = [];
   let unchangedCount = 0;
 
-  for (const row of currentFacts) {
+  for (const row of currentFactRows) {
     const definition = taxonomy.byFactId.get(row.fact_definition_id);
     const key = definition?.key ?? 'fact';
     const mapKey = `${row.entity_id}:${row.fact_definition_id}:${row.period_key ?? 'current'}`;

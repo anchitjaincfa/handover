@@ -7,6 +7,7 @@ import { EVIDENCE_GRADE, REQUIREMENT_STATE } from '@/contracts/domain';
 import type { JsonObject, JsonValue } from '@/contracts/facts';
 import { createClient } from '@/lib/supabase/server';
 
+import { refreshAnalysisAfterCanonicalWrite } from '@/features/analysis/server';
 import { requireOrgContext } from '@/features/org';
 
 import {
@@ -391,6 +392,13 @@ export async function saveIntakeStepAction(
     step.requirementKeys,
   );
 
+  // The answers are already committed. A projection/storage failure must not
+  // turn this into a failed save or tempt the owner to submit the turn again.
+  const analysisRefresh = await refreshAnalysisAfterCanonicalWrite(
+    context.org.id,
+    'intake',
+  );
+
   // 5. Progress last, from the committed result.
   const nextProgress: Record<string, IntakeStepProgress> = {
     ...existingProgress,
@@ -426,7 +434,10 @@ export async function saveIntakeStepAction(
   if (intent === 'save') {
     return {
       status: 'success',
-      message: 'Saved. You can close this and come back to it whenever suits.',
+      message:
+        analysisRefresh.ok
+          ? 'Saved. You can close this and come back to it whenever suits.'
+          : 'Your answers are saved. The score and analysis could not refresh just now, so they may take another save to catch up.',
       fieldErrors: {},
       stepId: step.id,
     };

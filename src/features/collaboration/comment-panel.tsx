@@ -11,11 +11,13 @@ import { formatDateTime } from '@/lib/format';
 
 import { setCommentResolved } from './comment-actions';
 import { CommentComposer } from './comment-composer';
+import type {
+  CommentRecord,
+  CommentTarget,
+  OrgPerson,
+} from './comment-model';
 import {
   loadCommentThread,
-  type CommentRecord,
-  type CommentTarget,
-  type OrgPerson,
 } from './comments';
 import { MentionText } from './mention-text';
 

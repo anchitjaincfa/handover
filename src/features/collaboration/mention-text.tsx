@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 
-import type { OrgPerson } from './comments';
+import type { OrgPerson } from './comment-model';
 
 /**
  * Renders a comment body with `@handle` tokens highlighted when they match a

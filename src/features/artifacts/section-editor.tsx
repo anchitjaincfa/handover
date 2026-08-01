@@ -20,10 +20,10 @@ import {
 } from '@/components/ui';
 
 import {
-  EMPTY_ARTIFACT_STATE,
   saveSectionAction,
   setSectionApprovalAction,
 } from './actions';
+import { EMPTY_ARTIFACT_STATE } from './action-state';
 import { SECTION_APPROVAL_LABEL } from './review';
 
 const APPROVAL_TONE: Record<

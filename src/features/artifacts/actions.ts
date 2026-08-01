@@ -19,6 +19,7 @@ import type {
 } from '@/contracts/domain';
 import { ARTIFACT_TYPE } from '@/contracts/domain';
 
+import type { ArtifactActionState } from './action-state';
 import { requireOrgContext } from './org-context';
 import {
   createArtifact,
@@ -38,16 +39,6 @@ import { ARTIFACT_TEMPLATES } from './templates';
 import { findDisclosureViolations, requiresAnonymity } from './teaser-guard';
 import { buildIdentifierList } from './teaser-guard';
 import { loadGenerationPacket } from './packet';
-
-export interface ArtifactActionState {
-  ok: boolean;
-  message: string | null;
-}
-
-export const EMPTY_ARTIFACT_STATE: ArtifactActionState = {
-  ok: false,
-  message: null,
-};
 
 const ARTIFACT_TYPES = Object.values(ARTIFACT_TYPE) as ArtifactType[];
 

@@ -1,5 +1,5 @@
 import { Card, CardBody, CardHeader } from '@/components/ui';
-import { DOMAIN_META } from '@/features/interview';
+import { DOMAIN_META } from '@/features/interview/client';
 
 interface WhyBuyersAskProps {
   domain: string | null;

@@ -20,7 +20,7 @@ import {
   Th,
   Tr,
 } from '@/components/ui';
-import { domainLabel, type OrgPerson } from '@/features/collaboration';
+import { domainLabel, type OrgPerson } from '@/features/collaboration/client';
 import {
   formatDate,
   formatMoneyRange,
@@ -39,10 +39,12 @@ import {
   severityTone,
 } from './copy';
 import {
-  IDLE_WORK_RESULT,
   bulkUpdateWorkItems,
-  type WorkActionResult,
 } from './actions';
+import {
+  IDLE_WORK_RESULT,
+  type WorkActionResult,
+} from './action-state';
 import type { WorkItemRecord } from './types';
 
 export interface WorkListProps {

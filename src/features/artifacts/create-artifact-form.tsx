@@ -5,7 +5,8 @@ import { useActionState, useId, useState } from 'react';
 import type { ArtifactType } from '@/contracts/domain';
 import { Alert, Button, Field, Input, Select } from '@/components/ui';
 
-import { EMPTY_ARTIFACT_STATE, createArtifactAction } from './actions';
+import { EMPTY_ARTIFACT_STATE } from './action-state';
+import { createArtifactAction } from './actions';
 
 export interface CreateArtifactOption {
   type: ArtifactType;

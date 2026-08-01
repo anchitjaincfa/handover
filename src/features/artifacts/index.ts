@@ -223,7 +223,6 @@ export {
 
 // Actions
 export {
-  EMPTY_ARTIFACT_STATE,
   archiveArtifactAction,
   createArtifactAction,
   createVersionAction,
@@ -232,8 +231,12 @@ export {
   saveSectionAction,
   setReviewStateAction,
   setSectionApprovalAction,
-  type ArtifactActionState,
 } from './actions';
+
+export {
+  EMPTY_ARTIFACT_STATE,
+  type ArtifactActionState,
+} from './action-state';
 
 // Client controls
 export {

@@ -14,7 +14,7 @@ import {
   CONFLICT_RESOLUTION_LABEL,
   type ConflictCardView,
   type ConflictResolution,
-} from '@/features/interview';
+} from '@/features/interview/client';
 
 interface ConflictCardProps {
   conflict: ConflictCardView;

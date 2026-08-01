@@ -95,7 +95,9 @@ export function InviteForm({ orgId, orgName }: InviteFormProps) {
                 variant="card"
                 value={role}
                 onChange={setRole}
-                options={ROLE_ORDER.map((option) => ({
+                options={ROLE_ORDER.filter(
+                  (option) => option !== MEMBER_ROLE.EMPLOYEE,
+                ).map((option) => ({
                   value: option,
                   label: ROLE_DESCRIPTORS[option].label,
                   hint: ROLE_DESCRIPTORS[option].summary,

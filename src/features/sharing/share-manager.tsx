@@ -36,10 +36,10 @@ import {
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
 
 import {
-  EMPTY_SHARE_STATE,
   createShareLinkAction,
   revokeShareLinkAction,
 } from './actions';
+import { EMPTY_SHARE_STATE } from './action-state';
 import {
   DENIAL_REASON_LABEL,
   DISCLOSURE_STAGE_DESCRIPTION,

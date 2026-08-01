@@ -40,10 +40,10 @@ export async function ContributorPanel({
 }) {
   if (!context.isOwner) {
     return (
-      <Alert tone="info" title="Owner only">
-        Contribution links let you bring in a member of your team without
-        showing them your pay or your asking price. Only the owner of the
-        business can create or change them.
+      <Alert tone="caution" title="Contributor access is paused">
+        New contribution links are unavailable while Handover finishes the
+        database controls for single-section access. Only an owner can manage
+        the existing contributor records.
       </Alert>
     );
   }
@@ -54,26 +54,26 @@ export async function ContributorPanel({
     <div className="space-y-6">
       <Card>
         <CardHeader
-          title="Invite someone to fill in one section"
-          description="Your operations lead can complete the parts they know best. They will never see your compensation, the add-backs, the valuation, or the price you are asking."
+          title="Contributor access is paused"
+          description="New single-section logins stay unavailable until their limits are enforced in the database."
         />
         <CardBody>
-          <ContributorInviteForm orgId={context.org.id} path={path} />
+          <ContributorInviteForm />
         </CardBody>
       </Card>
 
       <Card flush>
         <CardHeader
           title="Contributors"
-          description="Everyone with a single-section login, and what they can see."
+          description="Existing records are retained, but employee accounts cannot open business data while contributor access is paused."
         />
         <Table caption="Contributors and their assigned section">
           <THead>
             <Tr>
               <Th>Person</Th>
-              <Th>Section they can see</Th>
+              <Th>Planned section</Th>
               <Th>Assigned</Th>
-              <Th>Change</Th>
+              <Th>Plan</Th>
             </Tr>
           </THead>
           <TBody>
@@ -141,8 +141,8 @@ export async function ContributorPanel({
 
       <Card flush>
         <CardHeader
-          title="Links you have created but nobody has used yet"
-          description="Handover never emails an invitation. If a link has gone unused, send it again yourself."
+          title="Existing contributor links"
+          description="These links cannot grant access while contributor accounts are paused. Withdraw them from the People page if they are no longer needed."
         />
         <Table caption="Outstanding contribution links">
           <THead>
@@ -194,21 +194,11 @@ export function EmployeeScopeBanner({
 }) {
   if (context.role !== 'employee') return null;
 
-  if (!context.employeeDomain) {
-    return (
-      <Alert tone="caution" title="Nothing has been assigned to you yet">
-        You have a contributor login for {context.org.name}, but the owner has
-        not chosen which section you should fill in. Ask them to assign one.
-      </Alert>
-    );
-  }
-
-  const descriptor = DOMAIN_DESCRIPTORS[context.employeeDomain];
-
   return (
-    <Alert tone="info" title={`You are helping with: ${descriptor.label}`}>
-      {descriptor.purpose} Everything else in this business — the owner’s pay,
-      the valuation, and the asking price — is hidden from your login.
+    <Alert tone="caution" title="Contributor access is paused">
+      Employee accounts cannot open business data while Handover finishes its
+      single-section database controls. Ask the owner to share the information
+      another way for now.
     </Alert>
   );
 }

@@ -18,6 +18,7 @@ import { redirect } from 'next/navigation';
 import type { DisclosureStage } from '@/contracts/domain';
 import { getOrgContext } from '@/features/artifacts';
 
+import type { ShareActionState } from './action-state';
 import {
   createShareLink,
   revokeShareLink,
@@ -25,19 +26,6 @@ import {
 } from './links';
 import { PASSCODE_COOKIE_MAX_AGE, passcodeCookieName } from './read';
 import { DISCLOSURE_STAGE_ORDER } from './types';
-
-export interface ShareActionState {
-  ok: boolean;
-  message: string | null;
-  /** Present exactly once, immediately after creation. Never persisted. */
-  token?: string | null;
-}
-
-export const EMPTY_SHARE_STATE: ShareActionState = {
-  ok: false,
-  message: null,
-  token: null,
-};
 
 // ---------------------------------------------------------------------------
 // Public: the gate

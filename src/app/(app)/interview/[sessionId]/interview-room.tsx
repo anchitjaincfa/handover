@@ -43,7 +43,7 @@ import {
   type SessionPhase,
   type TurnCommittedData,
   type TurnNoticeData,
-} from '@/features/interview';
+} from '@/features/interview/client';
 
 import { AgendaPanel } from '../components/agenda-panel';
 import { CapturedPanel } from '../components/captured-panel';
